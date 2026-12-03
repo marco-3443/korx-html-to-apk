@@ -18,6 +18,12 @@ import {
 import { GitHubBuildMonitor } from './components/GitHubBuildMonitor';
 import { PhonePreview } from './components/PhonePreview';
 import {
+  inspectZipWithWasm,
+  signPayloadHmacWithWasm,
+  validateInputsWithWasm,
+  ZipSecurityReport
+} from './wasmSecurity';
+import {
   BuildTarget,
   SigningMode,
   SourceMode,
@@ -101,6 +107,7 @@ export default function App() {
   const [sourceMode, setSourceMode] = useState<SourceMode>('url');
   const [url, setUrl] = useState('https://example.com');
   const [zipFile, setZipFile] = useState<File | null>(null);
+  const [zipReport, setZipReport] = useState<ZipSecurityReport | null>(null);
   const [htmlCode, setHtmlCode] = useState(
     '<!doctype html>\n<html lang="ar" dir="rtl">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>تطبيقي</title>\n</head>\n<body style="background:#090B10;color:#fff;font-family:sans-serif;text-align:center;padding:40px;">\n  <h1>مرحباً بك في تطبيقي!</h1>\n</body>\n</html>'
   );
@@ -152,6 +159,23 @@ export default function App() {
     setIconPreview(file ? URL.createObjectURL(file) : undefined);
   };
 
+  const handleZipChange = async (file: File | null) => {
+    setError(null);
+    setZipReport(null);
+    if (!file) {
+      setZipFile(null);
+      return;
+    }
+    try {
+      const report = await inspectZipWithWasm(file);
+      setZipFile(file);
+      setZipReport(report);
+    } catch (err) {
+      setZipFile(null);
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const handleTriggerBuild = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -170,6 +194,13 @@ export default function App() {
 
     setSubmitting(true);
     try {
+      const validation = await validateInputsWithWasm(
+        appName,
+        packageName,
+        sourceMode === 'url' ? 'url' : 'local',
+        url
+      );
+
       let wfSourceType = 'url';
       let wfSourceUrl = url.trim();
       let wfSourcePayload = '';
@@ -199,6 +230,10 @@ export default function App() {
       const jobId = `korx-${Date.now().toString(36)}`;
       const dispatchedAt = Date.now();
       const base = WORKER_URL.replace(/\/+$/, '');
+      const integritySig = await signPayloadHmacWithWasm(
+        `${jobId}:${validation.sanitizedAppName}:${packageName.trim()}:${wfSourceType}`,
+        jobId
+      );
 
       const res = await fetch(`${base}/api/dispatch`, {
         method: 'POST',
@@ -206,7 +241,7 @@ export default function App() {
         body: JSON.stringify({
           inputs: {
             job_id: jobId,
-            app_name: appName.trim(),
+            app_name: validation.sanitizedAppName,
             package_name: packageName.trim(),
             version_name: versionName.trim(),
             version_code: String(versionCode),
@@ -220,7 +255,8 @@ export default function App() {
             keystore_base64: keystoreBase64,
             keystore_password: keystorePassword,
             key_alias: keyAlias,
-            key_password: keyPassword
+            key_password: keyPassword,
+            integrity_sig: integritySig
           }
         })
       });
@@ -378,11 +414,16 @@ export default function App() {
                       <div className="text-sm font-bold text-slate-200">
                         {zipFile ? zipFile.name : 'اضغط لاختيار ملف ZIP يحتوي على index.html'}
                       </div>
+                      {zipReport && (
+                        <div className="mt-1 font-mono text-[11px] text-emerald-400" dir="ltr">
+                          WASM Verified ✓ • {zipReport.fileCount} files • SHA-256: {zipReport.sha256Hex.slice(0, 16)}...
+                        </div>
+                      )}
                       <input
                         type="file"
                         accept=".zip"
                         className="hidden"
-                        onChange={(e) => setZipFile(e.target.files?.[0] || null)}
+                        onChange={(e) => handleZipChange(e.target.files?.[0] || null)}
                       />
                     </label>
                   )}

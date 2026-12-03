@@ -1,0 +1,15 @@
+{
+  "name": "korx-wasm-core",
+  "type": "module",
+  "version": "1.0.0",
+  "files": [
+    "korx_wasm_core_bg.wasm",
+    "korx_wasm_core.js",
+    "korx_wasm_core.d.ts"
+  ],
+  "main": "korx_wasm_core.js",
+  "types": "korx_wasm_core.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}
