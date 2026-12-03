@@ -10,23 +10,24 @@ import {
   ImagePlus,
   KeyRound,
   Layers,
-  Settings,
   ShieldCheck,
   Sliders,
   Sparkles,
   Upload
 } from 'lucide-react';
 import { GitHubBuildMonitor } from './components/GitHubBuildMonitor';
-import { GitHubSettingsModal } from './components/GitHubSettingsModal';
 import { PhonePreview } from './components/PhonePreview';
 import {
   BuildTarget,
-  GitHubConfig,
   SigningMode,
   SourceMode,
   WebViewOptions,
   WizardTab
 } from './types';
+
+const WORKER_URL =
+  (import.meta.env.VITE_WORKER_URL as string | undefined) ||
+  'https://korx-web2apk-worker.marco-3443.workers.dev';
 
 const TABS: Array<{ id: WizardTab; title: string; subtitle: string; icon: typeof Globe }> = [
   { id: 'source', title: 'المصدر', subtitle: 'رابط / ZIP / HTML', icon: Globe },
@@ -95,17 +96,6 @@ function ToggleRow({
 
 export default function App() {
   const [tab, setTab] = useState<WizardTab>('source');
-  const [settingsOpen, setSettingsOpen] = useState(false);
-
-  const [ghConfig, setGhConfig] = useState<GitHubConfig>(() => {
-    try {
-      const saved = localStorage.getItem('korx_gh_config');
-      if (saved) return JSON.parse(saved) as GitHubConfig;
-    } catch {
-      // ignore
-    }
-    return { token: '', owner: '', repo: '', branch: 'main' };
-  });
 
   // 1. المصدر
   const [sourceMode, setSourceMode] = useState<SourceMode>('url');
@@ -157,11 +147,6 @@ export default function App() {
 
   const tabIndex = TABS.findIndex((t) => t.id === tab);
 
-  const saveGhConfig = (cfg: GitHubConfig) => {
-    setGhConfig(cfg);
-    localStorage.setItem('korx_gh_config', JSON.stringify(cfg));
-  };
-
   const handleIconChange = (file: File | null) => {
     setIconFile(file);
     setIconPreview(file ? URL.createObjectURL(file) : undefined);
@@ -170,12 +155,6 @@ export default function App() {
   const handleTriggerBuild = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-
-    if (!ghConfig.token || !ghConfig.owner || !ghConfig.repo) {
-      setSettingsOpen(true);
-      setError('الرجاء إدخال بيانات الربط مع GitHub (Token و Owner و Repo) أولاً.');
-      return;
-    }
 
     if (sourceMode === 'zip' && !zipFile) {
       setTab('source');
@@ -206,12 +185,12 @@ export default function App() {
       }
 
       if (wfSourcePayload.length > 60000) {
-        throw new Error('حجم الملف يتجاوز حد مدخلات GitHub Actions (60KB). استخدم رابطاً مباشراً للملفات الكبيرة.');
+        throw new Error('حجم الملف يتجاوز حد الإرسال المباشر (60KB). استخدم رابطاً مباشراً للملفات الكبيرة.');
       }
 
       const iconBase64 = iconFile ? await fileToBase64(iconFile) : '';
       if (iconBase64.length > 60000) {
-        throw new Error('حجم الأيقونة كبير جداً لـ workflow_dispatch، اختر أيقونة أصغر من 40KB.');
+        throw new Error('حجم الأيقونة كبير جداً، اختر أيقونة أصغر من 40KB.');
       }
 
       const keystoreBase64 =
@@ -219,43 +198,36 @@ export default function App() {
 
       const jobId = `korx-${Date.now().toString(36)}`;
       const dispatchedAt = Date.now();
+      const base = WORKER_URL.replace(/\/+$/, '');
 
-      const res = await fetch(
-        `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/actions/workflows/build-android.yml/dispatches`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${ghConfig.token}`,
-            Accept: 'application/vnd.github+json',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            ref: ghConfig.branch || 'main',
-            inputs: {
-              job_id: jobId,
-              app_name: appName.trim(),
-              package_name: packageName.trim(),
-              version_name: versionName.trim(),
-              version_code: String(versionCode),
-              source_type: wfSourceType,
-              source_url: wfSourceUrl,
-              source_payload: wfSourcePayload,
-              icon_base64: iconBase64,
-              webview_options: JSON.stringify(webView),
-              build_target: buildTarget,
-              signing_mode: signingMode,
-              keystore_base64: keystoreBase64,
-              keystore_password: keystorePassword,
-              key_alias: keyAlias,
-              key_password: keyPassword
-            }
-          })
-        }
-      );
+      const res = await fetch(`${base}/api/dispatch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          inputs: {
+            job_id: jobId,
+            app_name: appName.trim(),
+            package_name: packageName.trim(),
+            version_name: versionName.trim(),
+            version_code: String(versionCode),
+            source_type: wfSourceType,
+            source_url: wfSourceUrl,
+            source_payload: wfSourcePayload,
+            icon_base64: iconBase64,
+            webview_options: JSON.stringify(webView),
+            build_target: buildTarget,
+            signing_mode: signingMode,
+            keystore_base64: keystoreBase64,
+            keystore_password: keystorePassword,
+            key_alias: keyAlias,
+            key_password: keyPassword
+          }
+        })
+      });
 
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody.message || `فشل تشغيل Workflow (${res.status})`);
+        throw new Error(data.error || `فشل تشغيل البناء (${res.status})`);
       }
 
       setActiveRun({ jobId, dispatchedAt });
@@ -276,22 +248,13 @@ export default function App() {
             </div>
             <div>
               <h1 className="text-lg font-extrabold tracking-tight text-white">KORX Web2APK Studio</h1>
-              <p className="text-xs text-slate-400">منصة GitHub Pages لبناء تطبيقات أندرويد APK &amp; AAB</p>
+              <p className="text-xs text-slate-400">حوّل موقعك أو ملفات HTML إلى تطبيق أندرويد APK &amp; AAB بضغطة زر</p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-              ghConfig.token && ghConfig.owner && ghConfig.repo
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-obsidian-700 bg-obsidian-900 text-slate-300 hover:border-sky-500'
-            }`}
-          >
-            <Settings className="h-4 w-4" />
-            <span>{ghConfig.repo ? `${ghConfig.owner}/${ghConfig.repo}` : 'إعدادات GitHub'}</span>
-          </button>
+          <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 sm:inline-flex">
+            جاهز للبناء الفوري
+          </span>
         </div>
       </header>
 
@@ -301,7 +264,7 @@ export default function App() {
             <GitHubBuildMonitor
               jobId={activeRun.jobId}
               dispatchedAt={activeRun.dispatchedAt}
-              ghConfig={ghConfig}
+              workerUrl={WORKER_URL}
               onReset={() => setActiveRun(null)}
             />
             <div className="hidden lg:block">
@@ -496,7 +459,7 @@ export default function App() {
                     )}
                     <div className="flex-1">
                       <div className="text-sm font-bold text-slate-200">أيقونة التطبيق</div>
-                      <div className="text-xs text-slate-400">سيتم توليد مقاسات mipmap تلقائياً داخل GitHub Actions</div>
+                      <div className="text-xs text-slate-400">سيتم توليد مقاسات mipmap تلقائياً أثناء البناء</div>
                     </div>
                     <label className="cursor-pointer rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/20">
                       اختيار أيقونة
@@ -776,7 +739,7 @@ export default function App() {
                     className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-sky-400 to-blue-600 px-6 py-2.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:brightness-110 disabled:opacity-50"
                   >
                     <Hammer className="h-4 w-4" />
-                    {submitting ? 'جاري تشغيل GitHub Actions...' : 'تشغيل البناء على GitHub'}
+                    {submitting ? 'جاري بدء البناء...' : 'تشغيل البناء'}
                   </button>
                 )}
               </div>
@@ -796,13 +759,6 @@ export default function App() {
           </div>
         )}
       </main>
-
-      <GitHubSettingsModal
-        open={settingsOpen}
-        config={ghConfig}
-        onSave={saveGhConfig}
-        onClose={() => setSettingsOpen(false)}
-      />
     </div>
   );
 }

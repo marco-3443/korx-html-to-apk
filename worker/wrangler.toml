@@ -1,0 +1,9 @@
+name = "korx-web2apk-worker"
+main = "src/index.ts"
+compatibility_date = "2024-11-27"
+
+[vars]
+GITHUB_OWNER = "marco-3443"
+GITHUB_REPO = "korx-html-to-apk"
+GITHUB_BRANCH = "main"
+GITHUB_WORKFLOW = "build-android.yml"
