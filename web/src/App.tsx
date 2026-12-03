@@ -235,35 +235,51 @@ export default function App() {
         jobId
       );
 
-      const res = await fetch(`${base}/api/dispatch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          inputs: {
-            job_id: jobId,
-            app_name: validation.sanitizedAppName,
-            package_name: packageName.trim(),
-            version_name: versionName.trim(),
-            version_code: String(versionCode),
-            source_type: wfSourceType,
-            source_url: wfSourceUrl,
-            source_payload: wfSourcePayload,
-            icon_base64: iconBase64,
-            webview_options: JSON.stringify(webView),
-            build_target: buildTarget,
-            signing_mode: signingMode,
-            keystore_base64: keystoreBase64,
-            keystore_password: keystorePassword,
-            key_alias: keyAlias,
-            key_password: keyPassword,
-            integrity_sig: integritySig
-          }
-        })
-      });
+      const dispatchUrl = `${base}/api/dispatch`;
+      let res: Response;
+      try {
+        res = await fetch(dispatchUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            inputs: {
+              job_id: jobId,
+              app_name: validation.sanitizedAppName,
+              package_name: packageName.trim(),
+              version_name: versionName.trim(),
+              version_code: String(versionCode),
+              source_type: wfSourceType,
+              source_url: wfSourceUrl,
+              source_payload: wfSourcePayload,
+              icon_base64: iconBase64,
+              webview_options: JSON.stringify(webView),
+              build_target: buildTarget,
+              signing_mode: signingMode,
+              keystore_base64: keystoreBase64,
+              keystore_password: keystorePassword,
+              key_alias: keyAlias,
+              key_password: keyPassword,
+              integrity_sig: integritySig
+            }
+          })
+        });
+      } catch (netErr) {
+        const netMsg = netErr instanceof Error ? netErr.message : String(netErr);
+        throw new Error(
+          `تعذر الاتصال بالوسيط (${dispatchUrl}): ${netMsg} — تأكد من نشر Cloudflare Worker وتفعيل نطاق workers.dev وتطابق CORS/CSP.`
+        );
+      }
 
-      const data = await res.json().catch(() => ({}));
+      const rawText = await res.text();
+      let data: { error?: string; details?: string } = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        // non-JSON response
+      }
       if (!res.ok) {
-        throw new Error(data.error || `فشل تشغيل البناء (${res.status})`);
+        const detail = data.details ? ` (${data.details})` : rawText && !data.error ? ` (${rawText.slice(0, 200)})` : '';
+        throw new Error(`HTTP ${res.status} ${res.statusText}: ${data.error || 'فشل تشغيل البناء'}${detail}`);
       }
 
       setActiveRun({ jobId, dispatchedAt });

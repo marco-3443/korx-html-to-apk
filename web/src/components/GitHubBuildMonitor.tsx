@@ -32,9 +32,25 @@ export function GitHubBuildMonitor({
         const qs = new URLSearchParams({ dispatchedAt: String(dispatchedAt) });
         if (runId) qs.set('runId', String(runId));
 
-        const res = await fetch(`${base}/api/runs/${encodeURIComponent(jobId)}?${qs.toString()}`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || `Worker Error (${res.status})`);
+        const targetUrl = `${base}/api/runs/${encodeURIComponent(jobId)}?${qs.toString()}`;
+        const res = await fetch(targetUrl);
+        const rawText = await res.text();
+        let data: {
+          error?: string;
+          runId?: number;
+          htmlUrl?: string;
+          status?: 'queued' | 'in_progress' | 'completed';
+          conclusion?: string | null;
+          artifacts?: GitHubArtifact[];
+        } = {};
+        try {
+          data = rawText ? JSON.parse(rawText) : {};
+        } catch {
+          // non-JSON
+        }
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} ${res.statusText}: ${data.error || rawText || 'Worker Error'}`);
+        }
         if (!active) return;
 
         if (data.runId) {

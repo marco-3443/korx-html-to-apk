@@ -68,6 +68,7 @@ fn with_cors(mut resp: Response, req: &Request, env: &Env) -> Result<Response> {
     }
     headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")?;
     headers.set("Access-Control-Allow-Headers", "Content-Type")?;
+    headers.set("Access-Control-Max-Age", "86400")?;
     headers.set("X-Content-Type-Options", "nosniff")?;
     headers.set("X-Frame-Options", "DENY")?;
     Ok(resp)
