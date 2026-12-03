@@ -1,0 +1,22 @@
+{
+  "appName": "HTML to APK",
+  "sourceMode": "local",
+  "url": "https://example.com",
+  "localEntry": "www/index.html",
+  "enableSwipeRefresh": true,
+  "fullscreen": false,
+  "statusBarColor": "#0F172A",
+  "statusBarLightIcons": false,
+  "userAgent": "",
+  "enableCache": true,
+  "enableCamera": true,
+  "enableMicrophone": true,
+  "enableGeolocation": true,
+  "enableDownloads": true,
+  "enableFileUpload": true,
+  "allowExternalSchemes": true,
+  "preventScreenshots": false,
+  "splashEnabled": true,
+  "splashBgColor": "#090B10",
+  "splashText": "جاري التحميل..."
+}

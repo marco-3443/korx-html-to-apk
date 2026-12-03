@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTML to APK</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0F172A;
+      color: #F8FAFC;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 480px;
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+    }
+    h1 { margin: 0 0 8px; font-size: 22px; color: #38BDF8; }
+    p { margin: 0 0 20px; font-size: 14px; color: #CBD5E1; line-height: 1.6; }
+    .actions { display: grid; gap: 10px; }
+    a.btn, label.btn, button.btn {
+      display: block;
+      background: #0F172A;
+      border: 1px solid #38BDF8;
+      color: #F8FAFC;
+      text-decoration: none;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    input[type="file"] { display: none; }
+    #status { margin-top: 14px; font-size: 13px; color: #38BDF8; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>قالب WebView جاهز</h1>
+    <p>هذه صفحة محلية داخل <code>assets/www/index.html</code>. يمكنك استبدالها بملفات موقعك أو ضبط رابط خارجي من <code>app_config.json</code>.</p>
+    <div class="actions">
+      <label class="btn">
+        اختبار رفع ملف
+        <input type="file" id="fileInput" multiple />
+      </label>
+      <button class="btn" id="geoBtn" type="button">اختبار الموقع الجغرافي (GPS)</button>
+      <a class="btn" href="mailto:support@example.com">اختبار البريد (mailto:)</a>
+      <a class="btn" href="tel:+1234567890">اختبار الاتصال (tel:)</a>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const status = document.getElementById('status');
+    document.getElementById('fileInput').addEventListener('change', (e) => {
+      const count = e.target.files ? e.target.files.length : 0;
+      status.textContent = count ? `تم اختيار ${count} ملف` : 'لم يتم اختيار ملف';
+    });
+    document.getElementById('geoBtn').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        status.textContent = 'الموقع الجغرافي غير مدعوم';
+        return;
+      }
+      status.textContent = 'جاري تحديد الموقع...';
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          status.textContent = `الإحداثيات: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+        },
+        (err) => {
+          status.textContent = `تعذر تحديد الموقع: ${err.message}`;
+        }
+      );
+    });
+  </script>
+</body>
+</html>

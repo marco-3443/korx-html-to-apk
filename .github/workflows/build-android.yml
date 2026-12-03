@@ -1,0 +1,291 @@
+name: Build Android App (Web2APK)
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Unique Job ID for tracking"
+        required: false
+        default: ""
+      app_name:
+        description: "Application Name"
+        required: true
+        default: "KORX WebApp"
+      package_name:
+        description: "Android Package Name (e.g. com.example.app)"
+        required: true
+        default: "com.korx.webapp"
+      version_name:
+        description: "Version Name"
+        required: false
+        default: "1.0.0"
+      version_code:
+        description: "Version Code"
+        required: false
+        default: "1"
+      source_type:
+        description: "Source Type (url | zip_url | zip_base64 | html_base64)"
+        required: true
+        default: "url"
+      source_url:
+        description: "Website URL or ZIP download URL"
+        required: false
+        default: "https://example.com"
+      source_payload:
+        description: "Base64 encoded ZIP or HTML content"
+        required: false
+        default: ""
+      icon_url:
+        description: "Icon URL (optional)"
+        required: false
+        default: ""
+      icon_base64:
+        description: "Base64 encoded icon image (optional)"
+        required: false
+        default: ""
+      webview_options:
+        description: "JSON string of WebView & UI options"
+        required: false
+        default: "{}"
+      build_target:
+        description: "Build target (apk | aab | both)"
+        required: true
+        default: "apk"
+      signing_mode:
+        description: "Signing mode (generate | base64 | none)"
+        required: true
+        default: "generate"
+      keystore_base64:
+        description: "Base64 encoded .jks keystore (when signing_mode=base64)"
+        required: false
+        default: ""
+      keystore_password:
+        description: "Keystore Password"
+        required: false
+        default: "KorxStore@2026"
+      key_alias:
+        description: "Key Alias"
+        required: false
+        default: "korx_key"
+      key_password:
+        description: "Key Password"
+        required: false
+        default: "KorxStore@2026"
+      create_release:
+        description: "Create GitHub Release (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ inputs.app_name }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Install Pillow for mipmap icon generation
+        run: python3 -m pip install --quiet pillow
+
+      - name: Prepare android-template, assets, icons & app-config.json
+        env:
+          INPUT_APP_NAME: ${{ inputs.app_name }}
+          INPUT_SOURCE_TYPE: ${{ inputs.source_type }}
+          INPUT_SOURCE_URL: ${{ inputs.source_url }}
+          INPUT_SOURCE_PAYLOAD: ${{ inputs.source_payload }}
+          INPUT_ICON_URL: ${{ inputs.icon_url }}
+          INPUT_ICON_BASE64: ${{ inputs.icon_base64 }}
+          INPUT_WEBVIEW_OPTIONS: ${{ inputs.webview_options }}
+        run: |
+          python3 - << 'PY'
+          import base64, io, json, os, shutil, urllib.request, zipfile
+          from PIL import Image
+
+          tpl = "android-template"
+          main_dir = os.path.join(tpl, "app", "src", "main")
+          assets_dir = os.path.join(main_dir, "assets")
+          www_dir = os.path.join(assets_dir, "www")
+          res_dir = os.path.join(main_dir, "res")
+
+          src_type = os.environ["INPUT_SOURCE_TYPE"].strip()
+          src_url = os.environ["INPUT_SOURCE_URL"].strip()
+          src_payload = os.environ["INPUT_SOURCE_PAYLOAD"].strip()
+
+          local_entry = "www/index.html"
+          if src_type in ("zip_base64", "zip_url"):
+              shutil.rmtree(www_dir, ignore_errors=True)
+              os.makedirs(www_dir, exist_ok=True)
+              if src_type == "zip_base64":
+                  raw_zip = base64.b64decode(src_payload)
+              else:
+                  raw_zip = urllib.request.urlopen(src_url, timeout=30).read()
+              with zipfile.ZipFile(io.BytesIO(raw_zip)) as zf:
+                  zf.extractall(www_dir)
+              if not os.path.exists(os.path.join(www_dir, "index.html")):
+                  subs = [d for d in os.listdir(www_dir) if os.path.isdir(os.path.join(www_dir, d))]
+                  if len(subs) == 1 and os.path.exists(os.path.join(www_dir, subs[0], "index.html")):
+                      local_entry = f"www/{subs[0]}/index.html"
+          elif src_type == "html_base64":
+              shutil.rmtree(www_dir, ignore_errors=True)
+              os.makedirs(www_dir, exist_ok=True)
+              with open(os.path.join(www_dir, "index.html"), "wb") as f:
+                  f.write(base64.b64decode(src_payload))
+
+          # Icon generation
+          icon_bytes = None
+          if os.environ["INPUT_ICON_BASE64"].strip():
+              b64 = os.environ["INPUT_ICON_BASE64"].strip().split(",")[-1]
+              icon_bytes = base64.b64decode(b64)
+          elif os.environ["INPUT_ICON_URL"].strip():
+              icon_bytes = urllib.request.urlopen(os.environ["INPUT_ICON_URL"].strip(), timeout=20).read()
+
+          has_custom_icon = False
+          if icon_bytes:
+              img = Image.open(io.BytesIO(icon_bytes)).convert("RGBA")
+              for folder, size in [
+                  ("mipmap-mdpi", 48),
+                  ("mipmap-hdpi", 72),
+                  ("mipmap-xhdpi", 96),
+                  ("mipmap-xxhdpi", 144),
+                  ("mipmap-xxxhdpi", 192),
+              ]:
+                  out_dir = os.path.join(res_dir, folder)
+                  os.makedirs(out_dir, exist_ok=True)
+                  resized = img.resize((size, size), Image.Resampling.LANCZOS)
+                  resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+                  resized.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+              has_custom_icon = True
+
+          manifest_path = os.path.join(main_dir, "AndroidManifest.xml")
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              manifest = f.read()
+          if has_custom_icon:
+              manifest = manifest.replace(
+                  'android:icon="@android:drawable/sym_def_app_icon"',
+                  'android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"'
+              )
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(manifest)
+
+          # Write app-config.json
+          opts = {}
+          try:
+              opts = json.loads(os.environ["INPUT_WEBVIEW_OPTIONS"] or "{}")
+          except Exception:
+              opts = {}
+
+          cfg = {
+              "appName": os.environ["INPUT_APP_NAME"],
+              "sourceMode": "url" if src_type == "url" else "local",
+              "url": src_url if src_type == "url" else "",
+              "localEntry": local_entry,
+              "enableSwipeRefresh": opts.get("enableSwipeRefresh", True),
+              "fullscreen": opts.get("fullscreen", False),
+              "statusBarColor": opts.get("statusBarColor", "#0F172A"),
+              "statusBarLightIcons": opts.get("statusBarLightIcons", False),
+              "userAgent": opts.get("userAgent", ""),
+              "enableCache": opts.get("enableCache", True),
+              "enableCamera": opts.get("enableCamera", True),
+              "enableMicrophone": opts.get("enableMicrophone", True),
+              "enableGeolocation": opts.get("enableGeolocation", True),
+              "enableDownloads": opts.get("enableDownloads", True),
+              "enableFileUpload": opts.get("enableFileUpload", True),
+              "allowExternalSchemes": opts.get("allowExternalSchemes", True),
+              "preventScreenshots": opts.get("preventScreenshots", False),
+              "splashEnabled": opts.get("splashEnabled", True),
+              "splashBgColor": opts.get("splashBgColor", "#090B10"),
+              "splashText": opts.get("splashText", "جاري التحميل..."),
+          }
+          os.makedirs(assets_dir, exist_ok=True)
+          with open(os.path.join(assets_dir, "app-config.json"), "w", encoding="utf-8") as f:
+              json.dump(cfg, f, ensure_ascii=False, indent=2)
+          PY
+
+      - name: Prepare Signing Keystore
+        id: signing
+        env:
+          SIGNING_MODE: ${{ inputs.signing_mode }}
+          KS_B64: ${{ inputs.keystore_base64 }}
+          KS_PASS: ${{ inputs.keystore_password }}
+          KEY_ALIAS: ${{ inputs.key_alias }}
+          KEY_PASS: ${{ inputs.key_password }}
+          APP_NAME: ${{ inputs.app_name }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keystore"
+          KS_FILE="$RUNNER_TEMP/keystore/release.jks"
+          if [ "$SIGNING_MODE" = "generate" ]; then
+            keytool -genkeypair -v -keystore "$KS_FILE" -storetype JKS \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias "$KEY_ALIAS" -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=${APP_NAME}, O=KORX Studio, C=SA"
+            echo "KEYSTORE_PATH=$KS_FILE" >> $GITHUB_ENV
+            echo "KEYSTORE_PASSWORD=$KS_PASS" >> $GITHUB_ENV
+            echo "KEY_ALIAS=$KEY_ALIAS" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=$KEY_PASS" >> $GITHUB_ENV
+          elif [ "$SIGNING_MODE" = "base64" ] && [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$KS_FILE"
+            echo "KEYSTORE_PATH=$KS_FILE" >> $GITHUB_ENV
+            echo "KEYSTORE_PASSWORD=$KS_PASS" >> $GITHUB_ENV
+            echo "KEY_ALIAS=$KEY_ALIAS" >> $GITHUB_ENV
+            echo "KEY_PASSWORD=$KEY_PASS" >> $GITHUB_ENV
+          fi
+
+      - name: Build Android APK / AAB with Gradle
+        working-directory: android-template
+        env:
+          APP_ID: ${{ inputs.package_name }}
+          APP_NAME: ${{ inputs.app_name }}
+          APP_VERSION_CODE: ${{ inputs.version_code }}
+          APP_VERSION_NAME: ${{ inputs.version_name }}
+          APP_URL: ${{ inputs.source_type == 'url' && inputs.source_url || '' }}
+        run: |
+          TASKS=""
+          if [ "${{ inputs.build_target }}" = "apk" ] || [ "${{ inputs.build_target }}" = "both" ]; then
+            TASKS="$TASKS assembleRelease"
+          fi
+          if [ "${{ inputs.build_target }}" = "aab" ] || [ "${{ inputs.build_target }}" = "both" ]; then
+            TASKS="$TASKS bundleRelease"
+          fi
+          gradle $TASKS --no-daemon
+
+      - name: Collect build outputs
+        run: |
+          mkdir -p "$RUNNER_TEMP/outputs"
+          find android-template/app/build/outputs -type f \( -name "*.apk" -o -name "*.aab" \) -exec cp {} "$RUNNER_TEMP/outputs/" \;
+          if [ -f "$RUNNER_TEMP/keystore/release.jks" ]; then
+            cp "$RUNNER_TEMP/keystore/release.jks" "$RUNNER_TEMP/outputs/${{ inputs.package_name }}-keystore.jks"
+          fi
+          ls -la "$RUNNER_TEMP/outputs"
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ inputs.job_id != '' && inputs.job_id || github.run_id }}
+          path: ${{ runner.temp }}/outputs/*
+          retention-days: 7
+
+      - name: Create GitHub Release (Optional)
+        if: inputs.create_release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version_name }}-${{ github.run_id }}
+          name: "${{ inputs.app_name }} v${{ inputs.version_name }}"
+          files: ${{ runner.temp }}/outputs/*

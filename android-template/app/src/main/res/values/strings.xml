@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name_fallback">HTML to APK</string>
+    <string name="error_no_app_for_link">لا يوجد تطبيق مثبت لفتح هذا الرابط</string>
+    <string name="download_started">بدأ تنزيل الملف...</string>
+    <string name="download_failed">تعذر تنزيل هذا الرابط</string>
+</resources>
