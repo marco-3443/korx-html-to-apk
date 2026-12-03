@@ -448,14 +448,36 @@ async fn main(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             .collect();
 
         let mut init = RequestInit::new();
-        init.with_method(Method::Get).with_headers(gh_headers(&token)?);
+        init.with_method(Method::Get)
+            .with_headers(gh_headers(&token)?)
+            .with_redirect(RequestRedirect::Manual);
+
         let gh_req = Request::new_with_init(
             &format!("{base_api}/actions/artifacts/{artifact_id}/zip"),
             &init,
         )?;
         let mut gh_res = Fetch::Request(gh_req).send().await?;
-        if gh_res.status_code() >= 400 {
-            return err_resp("Artifact download failed.", gh_res.status_code(), &req, &env);
+        let status = gh_res.status_code();
+
+        if matches!(status, 301 | 302 | 303 | 307 | 308) {
+            if let Some(location) = gh_res.headers().get("Location").ok().flatten() {
+                let redirect_url = Url::parse(&location)?;
+                return Response::redirect(redirect_url);
+            }
+            return err_resp("GitHub returned redirect without Location header.", 502, &req, &env);
+        }
+
+        if status >= 400 {
+            let err_body = gh_res.text().await.unwrap_or_default();
+            return json_resp(
+                &serde_json::json!({
+                    "error": format!("GitHub artifact error (HTTP {status})"),
+                    "details": err_body,
+                }),
+                status,
+                &req,
+                &env,
+            );
         }
 
         let bytes = gh_res.bytes().await?;
