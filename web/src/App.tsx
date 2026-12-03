@@ -33,7 +33,7 @@ import {
 
 const WORKER_URL =
   (import.meta.env.VITE_WORKER_URL as string | undefined) ||
-  'https://korx-web2apk-worker.marco-3443.workers.dev';
+  'https://korx-web2apk-worker.korx-systems.workers.dev';
 
 const TABS: Array<{ id: WizardTab; title: string; subtitle: string; icon: typeof Globe }> = [
   { id: 'source', title: 'المصدر', subtitle: 'رابط / ZIP / HTML', icon: Globe },
