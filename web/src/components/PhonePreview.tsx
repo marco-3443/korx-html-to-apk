@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FileArchive, FileCode2, Globe, Maximize2, RefreshCw, ShieldAlert, Smartphone } from 'lucide-react';
+import { Translations } from '../translations';
 import { SourceMode, WebViewOptions } from '../types';
 
 interface PhonePreviewProps {
@@ -10,6 +11,8 @@ interface PhonePreviewProps {
   sourceFileName?: string;
   iconPreviewUrl?: string;
   webView: WebViewOptions;
+  t: Translations;
+  isRtl: boolean;
 }
 
 export function PhonePreview({
@@ -19,7 +22,9 @@ export function PhonePreview({
   url,
   sourceFileName,
   iconPreviewUrl,
-  webView
+  webView,
+  t,
+  isRtl
 }: PhonePreviewProps) {
   const [view, setView] = useState<'webview' | 'splash'>('webview');
   const statusTextColor = webView.statusBarLightIcons ? 'text-slate-900' : 'text-slate-100';
@@ -34,7 +39,7 @@ export function PhonePreview({
             view === 'webview' ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          شاشة التطبيق
+          {t.preview.appScreen}
         </button>
         <button
           type="button"
@@ -43,7 +48,7 @@ export function PhonePreview({
             view === 'splash' ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          شاشة البداية
+          {t.preview.splashScreen}
         </button>
       </div>
 
@@ -81,8 +86,8 @@ export function PhonePreview({
               </div>
             )}
             <div>
-              <p className="text-base font-bold text-white">{appName || 'تطبيقك الجديد'}</p>
-              <p className="mt-1 text-xs text-slate-400">{webView.splashText || 'جاري التحميل...'}</p>
+              <p className="text-base font-bold text-white">{appName || t.branding.defaultAppName}</p>
+              <p className="mt-1 text-xs text-slate-400">{webView.splashText || t.branding.defaultSplashText}</p>
             </div>
           </div>
         ) : (
@@ -101,8 +106,8 @@ export function PhonePreview({
                   )}
                 </div>
               )}
-              <div className="min-w-0 flex-1 text-right">
-                <p className="truncate text-xs font-bold text-slate-100">{appName || 'KORX WebApp'}</p>
+              <div className={`min-w-0 flex-1 ${isRtl ? 'text-right' : 'text-left'}`}>
+                <p className="truncate text-xs font-bold text-slate-100">{appName || t.branding.defaultAppName}</p>
                 <p className="truncate font-mono text-[10px] text-slate-400" dir="ltr">
                   {packageName || 'com.example.app'}
                 </p>
@@ -121,10 +126,10 @@ export function PhonePreview({
               </div>
               <p className="text-xs font-semibold text-slate-200">
                 {sourceMode === 'url'
-                  ? 'موقع ويب خارجي'
+                  ? t.preview.externalSite
                   : sourceMode === 'zip'
-                  ? 'حزمة موقع (ZIP)'
-                  : 'كود HTML مباشر'}
+                  ? t.preview.zipBundle
+                  : t.preview.directHtml}
               </p>
               <p className="mt-1 max-w-full truncate font-mono text-[11px] text-sky-400" dir="ltr">
                 {sourceMode === 'url' ? url || 'https://example.com' : sourceFileName || 'index.html'}
@@ -133,17 +138,17 @@ export function PhonePreview({
               <div className="mt-5 flex flex-wrap justify-center gap-1.5 text-[10px]">
                 {webView.enableSwipeRefresh && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-obsidian-800 px-2 py-0.5 text-slate-300">
-                    <RefreshCw className="h-2.5 w-2.5 text-sky-400" /> سحب للتحديث
+                    <RefreshCw className="h-2.5 w-2.5 text-sky-400" /> {t.preview.swipeBadge}
                   </span>
                 )}
                 {webView.fullscreen && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-obsidian-800 px-2 py-0.5 text-slate-300">
-                    <Maximize2 className="h-2.5 w-2.5 text-sky-400" /> ملء الشاشة
+                    <Maximize2 className="h-2.5 w-2.5 text-sky-400" /> {t.preview.fullscreenBadge}
                   </span>
                 )}
                 {webView.preventScreenshots && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-amber-300">
-                    <ShieldAlert className="h-2.5 w-2.5" /> منع التصوير
+                    <ShieldAlert className="h-2.5 w-2.5" /> {t.preview.noScreenshotBadge}
                   </span>
                 )}
               </div>

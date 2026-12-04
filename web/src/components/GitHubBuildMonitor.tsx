@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Download, ExternalLink, Loader2, XCircle } from 'lucide-react';
+import { Translations } from '../translations';
 import { GitHubArtifact } from '../types';
 
 interface GitHubBuildMonitorProps {
@@ -7,13 +8,15 @@ interface GitHubBuildMonitorProps {
   dispatchedAt: number;
   workerUrl: string;
   onReset: () => void;
+  t: Translations;
 }
 
 export function GitHubBuildMonitor({
   jobId,
   dispatchedAt,
   workerUrl,
-  onReset
+  onReset,
+  t
 }: GitHubBuildMonitorProps) {
   const [runStatus, setRunStatus] = useState<'searching' | 'queued' | 'in_progress' | 'completed'>('searching');
   const [conclusion, setConclusion] = useState<string | null>(null);
@@ -106,14 +109,14 @@ export function GitHubBuildMonitor({
           <div>
             <h3 className="text-base font-bold text-white">
               {runStatus === 'searching'
-                ? 'جاري بدء البناء على الخادم السحابي...'
+                ? t.monitor.searching
                 : runStatus === 'queued'
-                ? 'في طابور البناء...'
+                ? t.monitor.queued
                 : runStatus === 'in_progress'
-                ? 'جاري بناء التطبيق (APK / AAB)...'
+                ? t.monitor.inProgress
                 : succeeded
-                ? 'تم بناء التطبيق بنجاح!'
-                : `فشل البناء (${conclusion || 'error'})`}
+                ? t.monitor.completed
+                : `${t.monitor.failedPrefix} (${conclusion || 'error'})`}
             </h3>
             <p className="font-mono text-xs text-slate-400" dir="ltr">
               Job: {jobId} {runId ? `• Run #${runId}` : ''}
@@ -129,7 +132,7 @@ export function GitHubBuildMonitor({
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 rounded-lg border border-obsidian-700 bg-obsidian-850 px-3 py-2 text-xs font-semibold text-sky-400 hover:border-sky-500"
             >
-              <ExternalLink className="h-3.5 w-3.5" /> عرض سجل البناء
+              <ExternalLink className="h-3.5 w-3.5" /> {t.monitor.viewLogs}
             </a>
           )}
           <button
@@ -137,14 +140,14 @@ export function GitHubBuildMonitor({
             onClick={onReset}
             className="rounded-lg border border-obsidian-700 bg-obsidian-850 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-sky-500"
           >
-            بناء جديد
+            {t.monitor.newBuild}
           </button>
         </div>
       </div>
 
       <div className="mt-5">
         <div className="mb-1.5 flex justify-between text-xs font-semibold">
-          <span className="text-slate-400">التقدم</span>
+          <span className="text-slate-400">{t.monitor.progress}</span>
           <span className={failed ? 'text-rose-400' : 'text-sky-400'}>{progress}%</span>
         </div>
         <div className="h-2.5 w-full overflow-hidden rounded-full bg-obsidian-950 ring-1 ring-obsidian-800">
@@ -166,10 +169,10 @@ export function GitHubBuildMonitor({
       {succeeded && (
         <div className="mt-5 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
           <div className="mb-3 text-xs font-bold text-emerald-300">
-            الملفات الجاهزة للتحميل المباشر (APK / AAB / Keystore):
+            {t.monitor.readyDownloads}
           </div>
           {artifacts.length === 0 ? (
-            <p className="text-xs text-slate-400">جاري تجهيز روابط التحميل...</p>
+            <p className="text-xs text-slate-400">{t.monitor.preparingDownloads}</p>
           ) : (
             <div className="flex flex-wrap gap-3">
               {artifacts.map((art) => (

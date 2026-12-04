@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import {
   Check,
   ChevronLeft,
@@ -17,12 +17,7 @@ import {
 } from 'lucide-react';
 import { GitHubBuildMonitor } from './components/GitHubBuildMonitor';
 import { PhonePreview } from './components/PhonePreview';
-import {
-  inspectZipWithWasm,
-  signPayloadHmacWithWasm,
-  validateInputsWithWasm,
-  ZipSecurityReport
-} from './wasmSecurity';
+import { Lang, TRANSLATIONS } from './translations';
 import {
   BuildTarget,
   SigningMode,
@@ -30,17 +25,16 @@ import {
   WebViewOptions,
   WizardTab
 } from './types';
+import {
+  inspectZipWithWasm,
+  signPayloadHmacWithWasm,
+  validateInputsWithWasm,
+  ZipSecurityReport
+} from './wasmSecurity';
 
 const WORKER_URL =
   (import.meta.env.VITE_WORKER_URL as string | undefined) ||
   'https://korx-web2apk-worker.korx-systems.workers.dev';
-
-const TABS: Array<{ id: WizardTab; title: string; subtitle: string; icon: typeof Globe }> = [
-  { id: 'source', title: 'المصدر', subtitle: 'رابط / ZIP / HTML', icon: Globe },
-  { id: 'branding', title: 'الهوية', subtitle: 'الاسم والأيقونة', icon: Sparkles },
-  { id: 'features', title: 'الميزات والأذونات', subtitle: 'تحكم WebView', icon: Sliders },
-  { id: 'signing', title: 'التوقيع والتصدير', subtitle: 'APK / AAB', icon: KeyRound }
-];
 
 function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -50,7 +44,7 @@ function fileToBase64(file: File): Promise<string> {
       const idx = res.indexOf(',');
       resolve(idx >= 0 ? res.slice(idx + 1) : res);
     };
-    reader.onerror = () => reject(new Error('تعذر قراءة الملف'));
+    reader.onerror = () => reject(new Error('File read error'));
     reader.readAsDataURL(file);
   });
 }
@@ -68,12 +62,14 @@ function ToggleRow({
   label,
   hint,
   checked,
-  onChange
+  onChange,
+  isRtl
 }: {
   label: string;
   hint: string;
   checked: boolean;
   onChange: (val: boolean) => void;
+  isRtl: boolean;
 }) {
   return (
     <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-obsidian-800 bg-obsidian-950/60 px-4 py-3 transition hover:border-obsidian-700">
@@ -92,7 +88,13 @@ function ToggleRow({
       >
         <span
           className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${
-            checked ? '-translate-x-6' : '-translate-x-1'
+            isRtl
+              ? checked
+                ? '-translate-x-6'
+                : '-translate-x-1'
+              : checked
+              ? 'translate-x-6'
+              : 'translate-x-1'
           }`}
         />
       </button>
@@ -101,27 +103,46 @@ function ToggleRow({
 }
 
 export default function App() {
+  const [lang, setLang] = useState<Lang>(() => {
+    const saved = localStorage.getItem('korx_web2apk_lang');
+    return saved === 'en' ? 'en' : 'ar';
+  });
+
+  useEffect(() => {
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.lang = lang;
+    localStorage.setItem('korx_web2apk_lang', lang);
+  }, [lang]);
+
+  const t = TRANSLATIONS[lang];
+  const isRtl = lang === 'ar';
+
+  const TABS: Array<{ id: WizardTab; title: string; subtitle: string; icon: typeof Globe }> = [
+    { id: 'source', title: t.tabs.source.title, subtitle: t.tabs.source.subtitle, icon: Globe },
+    { id: 'branding', title: t.tabs.branding.title, subtitle: t.tabs.branding.subtitle, icon: Sparkles },
+    { id: 'features', title: t.tabs.features.title, subtitle: t.tabs.features.subtitle, icon: Sliders },
+    { id: 'signing', title: t.tabs.signing.title, subtitle: t.tabs.signing.subtitle, icon: KeyRound }
+  ];
+
   const [tab, setTab] = useState<WizardTab>('source');
 
-  // 1. المصدر
+  // 1. Source
   const [sourceMode, setSourceMode] = useState<SourceMode>('url');
   const [url, setUrl] = useState('https://example.com');
   const [zipFile, setZipFile] = useState<File | null>(null);
   const [zipReport, setZipReport] = useState<ZipSecurityReport | null>(null);
-  const [htmlCode, setHtmlCode] = useState(
-    '<!doctype html>\n<html lang="ar" dir="rtl">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>تطبيقي</title>\n</head>\n<body style="background:#090B10;color:#fff;font-family:sans-serif;text-align:center;padding:40px;">\n  <h1>مرحباً بك في تطبيقي!</h1>\n</body>\n</html>'
-  );
+  const [htmlCode, setHtmlCode] = useState(() => TRANSLATIONS[lang].source.defaultHtml);
 
-  // 2. الهوية
-  const [appName, setAppName] = useState('تطبيقي');
+  // 2. Branding
+  const [appName, setAppName] = useState(() => TRANSLATIONS[lang].branding.defaultAppName);
   const [packageName, setPackageName] = useState('com.korx.myapp');
   const [versionName, setVersionName] = useState('1.0.0');
   const [versionCode, setVersionCode] = useState(1);
   const [iconFile, setIconFile] = useState<File | null>(null);
   const [iconPreview, setIconPreview] = useState<string | undefined>(undefined);
 
-  // 3. الميزات والأذونات
-  const [webView, setWebView] = useState<WebViewOptions>({
+  // 3. Features & Permissions
+  const [webView, setWebView] = useState<WebViewOptions>(() => ({
     enableSwipeRefresh: true,
     fullscreen: false,
     statusBarColor: '#0F172A',
@@ -137,10 +158,10 @@ export default function App() {
     preventScreenshots: false,
     splashEnabled: true,
     splashBgColor: '#090B10',
-    splashText: 'جاري التحميل...'
-  });
+    splashText: TRANSLATIONS[lang].branding.defaultSplashText
+  }));
 
-  // 4. التوقيع والتصدير
+  // 4. Signing & Export
   const [buildTarget, setBuildTarget] = useState<BuildTarget>('apk');
   const [signingMode, setSigningMode] = useState<SigningMode>('generate');
   const [keyAlias, setKeyAlias] = useState('korx_key');
@@ -152,7 +173,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [activeRun, setActiveRun] = useState<{ jobId: string; dispatchedAt: number } | null>(null);
 
-  const tabIndex = TABS.findIndex((t) => t.id === tab);
+  const tabIndex = TABS.findIndex((item) => item.id === tab);
 
   const handleIconChange = (file: File | null) => {
     setIconFile(file);
@@ -182,13 +203,13 @@ export default function App() {
 
     if (sourceMode === 'zip' && !zipFile) {
       setTab('source');
-      setError('الرجاء اختيار ملف ZIP للموقع.');
+      setError(t.errors.missingZip);
       return;
     }
 
     if (sourceMode === 'html_code' && !htmlCode.trim()) {
       setTab('source');
-      setError('الرجاء لصق كود HTML.');
+      setError(t.errors.missingHtml);
       return;
     }
 
@@ -216,12 +237,12 @@ export default function App() {
       }
 
       if (wfSourcePayload.length > 60000) {
-        throw new Error('حجم الملف يتجاوز حد الإرسال المباشر (60KB). استخدم رابطاً مباشراً للملفات الكبيرة.');
+        throw new Error(t.errors.payloadTooLarge);
       }
 
       const iconBase64 = iconFile ? await fileToBase64(iconFile) : '';
       if (iconBase64.length > 60000) {
-        throw new Error('حجم الأيقونة كبير جداً، اختر أيقونة أصغر من 40KB.');
+        throw new Error(t.errors.iconTooLarge);
       }
 
       const keystoreBase64 =
@@ -266,7 +287,7 @@ export default function App() {
       } catch (netErr) {
         const netMsg = netErr instanceof Error ? netErr.message : String(netErr);
         throw new Error(
-          `تعذر الاتصال بالوسيط (${dispatchUrl}): ${netMsg} — تأكد من نشر Cloudflare Worker وتفعيل نطاق workers.dev وتطابق CORS/CSP.`
+          `${t.errors.networkErrorPrefix} (${dispatchUrl}): ${netMsg} — ${t.errors.networkErrorHint}`
         );
       }
 
@@ -279,7 +300,7 @@ export default function App() {
       }
       if (!res.ok) {
         const detail = data.details ? ` (${data.details})` : rawText && !data.error ? ` (${rawText.slice(0, 200)})` : '';
-        throw new Error(`HTTP ${res.status} ${res.statusText}: ${data.error || 'فشل تشغيل البناء'}${detail}`);
+        throw new Error(`HTTP ${res.status} ${res.statusText}: ${data.error || t.errors.buildFailed}${detail}`);
       }
 
       setActiveRun({ jobId, dispatchedAt });
@@ -290,23 +311,60 @@ export default function App() {
     }
   };
 
+  const alignClass = isRtl ? 'text-right' : 'text-left';
+  const PrevIcon = isRtl ? ChevronRight : ChevronLeft;
+  const NextIcon = isRtl ? ChevronLeft : ChevronRight;
+
   return (
     <div className="min-h-screen bg-[#090B10] text-slate-100">
       <header className="border-b border-obsidian-800 bg-obsidian-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 ring-1 ring-sky-500/30">
               <Layers className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-lg font-extrabold tracking-tight text-white">KORX Web2APK Studio</h1>
-              <p className="text-xs text-slate-400">حوّل موقعك أو ملفات HTML إلى تطبيق أندرويد APK &amp; AAB بضغطة زر</p>
+              <h1 className="text-lg font-extrabold tracking-tight text-white">{t.headerTitle}</h1>
+              <p className="text-xs text-slate-400">{t.headerSubtitle}</p>
             </div>
           </div>
 
-          <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 sm:inline-flex">
-            جاهز للبناء الفوري
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 sm:inline-flex">
+              {t.readyBadge}
+            </span>
+
+            {/* زر تبديل اللغة [ AR | EN ] */}
+            <div
+              role="group"
+              aria-label="Language switch"
+              dir="ltr"
+              className="inline-flex overflow-hidden rounded-full border border-[#0ea5e9] bg-[#090B10] p-0.5 shadow-sm"
+            >
+              <button
+                type="button"
+                onClick={() => setLang('ar')}
+                className={`min-w-[44px] rounded-full px-3 py-1 text-xs transition-colors duration-200 ${
+                  lang === 'ar'
+                    ? 'bg-[#0ea5e9] font-bold text-white'
+                    : 'bg-transparent font-semibold text-[#38bdf8] hover:text-sky-200'
+                }`}
+              >
+                AR
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`min-w-[44px] rounded-full px-3 py-1 text-xs transition-colors duration-200 ${
+                  lang === 'en'
+                    ? 'bg-[#0ea5e9] font-bold text-white'
+                    : 'bg-transparent font-semibold text-[#38bdf8] hover:text-sky-200'
+                }`}
+              >
+                EN
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -318,6 +376,7 @@ export default function App() {
               dispatchedAt={activeRun.dispatchedAt}
               workerUrl={WORKER_URL}
               onReset={() => setActiveRun(null)}
+              t={t}
             />
             <div className="hidden lg:block">
               <PhonePreview
@@ -328,6 +387,8 @@ export default function App() {
                 sourceFileName={zipFile?.name}
                 iconPreviewUrl={iconPreview}
                 webView={webView}
+                t={t}
+                isRtl={isRtl}
               />
             </div>
           </div>
@@ -338,16 +399,16 @@ export default function App() {
               className="rounded-2xl border border-obsidian-800 bg-obsidian-900/90 p-6 shadow-2xl"
             >
               <div className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {TABS.map((t, idx) => {
-                  const Icon = t.icon;
-                  const active = tab === t.id;
+                {TABS.map((item, idx) => {
+                  const Icon = item.icon;
+                  const active = tab === item.id;
                   const passed = idx < tabIndex;
                   return (
                     <button
-                      key={t.id}
+                      key={item.id}
                       type="button"
-                      onClick={() => setTab(t.id)}
-                      className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-right transition ${
+                      onClick={() => setTab(item.id)}
+                      className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 ${alignClass} transition ${
                         active
                           ? 'border-sky-500 bg-sky-500/15 text-sky-300'
                           : passed
@@ -367,8 +428,8 @@ export default function App() {
                         {passed ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
                       </span>
                       <div className="min-w-0">
-                        <div className="truncate text-xs font-bold">{t.title}</div>
-                        <div className="truncate text-[10px] opacity-75">{t.subtitle}</div>
+                        <div className="truncate text-xs font-bold">{item.title}</div>
+                        <div className="truncate text-[10px] opacity-75">{item.subtitle}</div>
                       </div>
                     </button>
                   );
@@ -385,9 +446,9 @@ export default function App() {
                 <div className="space-y-5">
                   <div className="grid gap-3 sm:grid-cols-3">
                     {[
-                      { id: 'url' as SourceMode, title: 'رابط موقع (URL)', desc: 'موقع ويب مباشر', icon: Globe },
-                      { id: 'zip' as SourceMode, title: 'رفع ملف ZIP', desc: 'حزمة HTML/CSS/JS', icon: FileArchive },
-                      { id: 'html_code' as SourceMode, title: 'لصق كود HTML', desc: 'كتابة أو لصق مباشرة', icon: FileCode2 }
+                      { id: 'url' as SourceMode, title: t.source.urlTitle, desc: t.source.urlDesc, icon: Globe },
+                      { id: 'zip' as SourceMode, title: t.source.zipTitle, desc: t.source.zipDesc, icon: FileArchive },
+                      { id: 'html_code' as SourceMode, title: t.source.htmlTitle, desc: t.source.htmlDesc, icon: FileCode2 }
                     ].map((opt) => {
                       const Icon = opt.icon;
                       const selected = sourceMode === opt.id;
@@ -396,7 +457,7 @@ export default function App() {
                           key={opt.id}
                           type="button"
                           onClick={() => setSourceMode(opt.id)}
-                          className={`flex flex-col items-start gap-2 rounded-xl border p-4 text-right transition ${
+                          className={`flex flex-col items-start gap-2 rounded-xl border p-4 ${alignClass} transition ${
                             selected
                               ? 'border-sky-500 bg-sky-500/10 text-white'
                               : 'border-obsidian-800 bg-obsidian-950/60 text-slate-300 hover:border-obsidian-700'
@@ -412,7 +473,7 @@ export default function App() {
 
                   {sourceMode === 'url' && (
                     <div>
-                      <label className="mb-2 block text-xs font-bold text-slate-300">رابط الموقع (URL)</label>
+                      <label className="mb-2 block text-xs font-bold text-slate-300">{t.source.urlLabel}</label>
                       <input
                         type="url"
                         dir="ltr"
@@ -428,11 +489,11 @@ export default function App() {
                     <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-obsidian-700 bg-obsidian-950/70 p-8 text-center transition hover:border-sky-500">
                       <Upload className="h-8 w-8 text-sky-400" />
                       <div className="text-sm font-bold text-slate-200">
-                        {zipFile ? zipFile.name : 'اضغط لاختيار ملف ZIP يحتوي على index.html'}
+                        {zipFile ? zipFile.name : t.source.zipPick}
                       </div>
                       {zipReport && (
                         <div className="mt-1 font-mono text-[11px] text-emerald-400" dir="ltr">
-                          WASM Verified ✓ • {zipReport.fileCount} files • SHA-256: {zipReport.sha256Hex.slice(0, 16)}...
+                          {t.source.wasmVerified} • {zipReport.fileCount} {t.source.filesCount} • SHA-256: {zipReport.sha256Hex.slice(0, 16)}...
                         </div>
                       )}
                       <input
@@ -446,7 +507,7 @@ export default function App() {
 
                   {sourceMode === 'html_code' && (
                     <div>
-                      <label className="mb-2 block text-xs font-bold text-slate-300">كود HTML المباشر</label>
+                      <label className="mb-2 block text-xs font-bold text-slate-300">{t.source.htmlLabel}</label>
                       <textarea
                         dir="ltr"
                         rows={10}
@@ -463,7 +524,7 @@ export default function App() {
                 <div className="space-y-5">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-300">اسم التطبيق</label>
+                      <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.branding.appName}</label>
                       <input
                         type="text"
                         required
@@ -473,7 +534,7 @@ export default function App() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-300">Package Name</label>
+                      <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.branding.packageName}</label>
                       <input
                         type="text"
                         dir="ltr"
@@ -484,7 +545,7 @@ export default function App() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-300">Version Name</label>
+                      <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.branding.versionName}</label>
                       <input
                         type="text"
                         dir="ltr"
@@ -494,7 +555,7 @@ export default function App() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-300">Version Code</label>
+                      <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.branding.versionCode}</label>
                       <input
                         type="number"
                         min={1}
@@ -515,11 +576,11 @@ export default function App() {
                       </div>
                     )}
                     <div className="flex-1">
-                      <div className="text-sm font-bold text-slate-200">أيقونة التطبيق</div>
-                      <div className="text-xs text-slate-400">سيتم توليد مقاسات mipmap تلقائياً أثناء البناء</div>
+                      <div className="text-sm font-bold text-slate-200">{t.branding.iconTitle}</div>
+                      <div className="text-xs text-slate-400">{t.branding.iconDesc}</div>
                     </div>
                     <label className="cursor-pointer rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/20">
-                      اختيار أيقونة
+                      {t.branding.chooseIcon}
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
@@ -531,15 +592,16 @@ export default function App() {
 
                   <div className="space-y-3 rounded-xl border border-obsidian-800 bg-obsidian-950/60 p-4">
                     <ToggleRow
-                      label="تفعيل شاشة البداية (Splash Screen)"
-                      hint="عرض شعار واسم التطبيق عند الإقلاع"
+                      label={t.branding.splashEnable}
+                      hint={t.branding.splashEnableHint}
                       checked={webView.splashEnabled}
                       onChange={(val) => setWebView((w) => ({ ...w, splashEnabled: val }))}
+                      isRtl={isRtl}
                     />
                     {webView.splashEnabled && (
                       <div className="grid gap-3 pt-2 sm:grid-cols-2">
                         <div>
-                          <label className="mb-1.5 block text-xs font-bold text-slate-300">لون الخلفية</label>
+                          <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.branding.splashBg}</label>
                           <div className="flex items-center gap-2">
                             <input
                               type="color"
@@ -557,7 +619,7 @@ export default function App() {
                           </div>
                         </div>
                         <div>
-                          <label className="mb-1.5 block text-xs font-bold text-slate-300">نص شاشة البداية</label>
+                          <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.branding.splashText}</label>
                           <input
                             type="text"
                             value={webView.splashText}
@@ -575,58 +637,66 @@ export default function App() {
                 <div className="space-y-4">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <ToggleRow
-                      label="Offline Cache"
-                      hint="تخزين الكاش للعمل أوفلاين"
+                      label={t.features.offlineCache}
+                      hint={t.features.offlineCacheHint}
                       checked={webView.enableCache}
                       onChange={(v) => setWebView((w) => ({ ...w, enableCache: v }))}
+                      isRtl={isRtl}
                     />
                     <ToggleRow
-                      label="السحب للتحديث"
-                      hint="SwipeRefreshLayout"
+                      label={t.features.swipeRefresh}
+                      hint={t.features.swipeRefreshHint}
                       checked={webView.enableSwipeRefresh}
                       onChange={(v) => setWebView((w) => ({ ...w, enableSwipeRefresh: v }))}
+                      isRtl={isRtl}
                     />
                     <ToggleRow
-                      label="وضع ملء الشاشة"
-                      hint="إخفاء شريط الحالة وأزرار النظام"
+                      label={t.features.fullscreen}
+                      hint={t.features.fullscreenHint}
                       checked={webView.fullscreen}
                       onChange={(v) => setWebView((w) => ({ ...w, fullscreen: v }))}
+                      isRtl={isRtl}
                     />
                     <ToggleRow
-                      label="الكاميرا (Camera)"
-                      hint="السماح بالوصول للكاميرا"
+                      label={t.features.camera}
+                      hint={t.features.cameraHint}
                       checked={webView.enableCamera}
                       onChange={(v) => setWebView((w) => ({ ...w, enableCamera: v }))}
+                      isRtl={isRtl}
                     />
                     <ToggleRow
-                      label="الميكروفون"
-                      hint="السماح بتسجيل الصوت"
+                      label={t.features.microphone}
+                      hint={t.features.microphoneHint}
                       checked={webView.enableMicrophone}
                       onChange={(v) => setWebView((w) => ({ ...w, enableMicrophone: v }))}
+                      isRtl={isRtl}
                     />
                     <ToggleRow
-                      label="الموقع الجغرافي (GPS)"
-                      hint="دعم Geolocation"
+                      label={t.features.gps}
+                      hint={t.features.gpsHint}
                       checked={webView.enableGeolocation}
                       onChange={(v) => setWebView((w) => ({ ...w, enableGeolocation: v }))}
+                      isRtl={isRtl}
                     />
                     <ToggleRow
-                      label="تحميل الملفات"
-                      hint="استخدام مدير التنزيلات"
+                      label={t.features.downloads}
+                      hint={t.features.downloadsHint}
                       checked={webView.enableDownloads}
                       onChange={(v) => setWebView((w) => ({ ...w, enableDownloads: v }))}
+                      isRtl={isRtl}
                     />
                     <ToggleRow
-                      label="منع سكرين شوت"
-                      hint="FLAG_SECURE لحماية المحتوى"
+                      label={t.features.preventScreenshots}
+                      hint={t.features.preventScreenshotsHint}
                       checked={webView.preventScreenshots}
                       onChange={(v) => setWebView((w) => ({ ...w, preventScreenshots: v }))}
+                      isRtl={isRtl}
                     />
                   </div>
 
                   <div className="grid gap-4 rounded-xl border border-obsidian-800 bg-obsidian-950/60 p-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-300">لون شريط الحالة</label>
+                      <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.features.statusBarColor}</label>
                       <div className="flex items-center gap-2">
                         <input
                           type="color"
@@ -644,13 +714,13 @@ export default function App() {
                       </div>
                     </div>
                     <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-300">User-Agent مخصص</label>
+                      <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.features.userAgent}</label>
                       <input
                         type="text"
                         dir="ltr"
                         value={webView.userAgent}
                         onChange={(e) => setWebView((w) => ({ ...w, userAgent: e.target.value }))}
-                        placeholder="اتركه فارغاً للافتراضي"
+                        placeholder={t.features.userAgentPlaceholder}
                         className="w-full rounded-xl border border-obsidian-700 bg-obsidian-900 px-3.5 py-2.5 font-mono text-xs text-white"
                       />
                     </div>
@@ -661,43 +731,43 @@ export default function App() {
               {tab === 'signing' && (
                 <div className="space-y-5">
                   <div>
-                    <label className="mb-2 block text-xs font-bold text-slate-300">صيغة التصدير</label>
+                    <label className="mb-2 block text-xs font-bold text-slate-300">{t.signing.outputFormat}</label>
                     <div className="grid grid-cols-3 gap-2.5">
                       {[
-                        { id: 'apk' as BuildTarget, label: 'APK فقط', desc: 'تثبيت مباشر' },
-                        { id: 'aab' as BuildTarget, label: 'AAB فقط', desc: 'Google Play' },
-                        { id: 'both' as BuildTarget, label: 'كلاهما', desc: 'APK + AAB' }
-                      ].map((t) => (
+                        { id: 'apk' as BuildTarget, label: t.signing.apkOnly, desc: t.signing.apkOnlyDesc },
+                        { id: 'aab' as BuildTarget, label: t.signing.aabOnly, desc: t.signing.aabOnlyDesc },
+                        { id: 'both' as BuildTarget, label: t.signing.both, desc: t.signing.bothDesc }
+                      ].map((item) => (
                         <button
-                          key={t.id}
+                          key={item.id}
                           type="button"
-                          onClick={() => setBuildTarget(t.id)}
+                          onClick={() => setBuildTarget(item.id)}
                           className={`rounded-xl border p-3 text-center transition ${
-                            buildTarget === t.id
+                            buildTarget === item.id
                               ? 'border-sky-500 bg-sky-500/15 text-sky-300'
                               : 'border-obsidian-800 bg-obsidian-950/60 text-slate-300 hover:border-obsidian-700'
                           }`}
                         >
-                          <div className="text-sm font-bold">{t.label}</div>
-                          <div className="text-[11px] text-slate-400">{t.desc}</div>
+                          <div className="text-sm font-bold">{item.label}</div>
+                          <div className="text-[11px] text-slate-400">{item.desc}</div>
                         </button>
                       ))}
                     </div>
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-xs font-bold text-slate-300">التوقيع الرقمي (Keystore)</label>
+                    <label className="mb-2 block text-xs font-bold text-slate-300">{t.signing.signingMethod}</label>
                     <div className="grid gap-2.5 sm:grid-cols-3">
                       {[
-                        { id: 'generate' as SigningMode, title: 'توقيع تلقائي', desc: 'توليد وحفظ المفتاح مع البناء' },
-                        { id: 'base64' as SigningMode, title: 'رفع مفتاح خاص', desc: 'ملف .jks / .keystore' },
-                        { id: 'none' as SigningMode, title: 'بدون توقيع', desc: 'حزمة غير موقعة' }
+                        { id: 'generate' as SigningMode, title: t.signing.autoSign, desc: t.signing.autoSignDesc },
+                        { id: 'base64' as SigningMode, title: t.signing.uploadKey, desc: t.signing.uploadKeyDesc },
+                        { id: 'none' as SigningMode, title: t.signing.noSign, desc: t.signing.noSignDesc }
                       ].map((m) => (
                         <button
                           key={m.id}
                           type="button"
                           onClick={() => setSigningMode(m.id)}
-                          className={`rounded-xl border p-3 text-right transition ${
+                          className={`rounded-xl border p-3 ${alignClass} transition ${
                             signingMode === m.id
                               ? 'border-sky-500 bg-sky-500/15 text-sky-300'
                               : 'border-obsidian-800 bg-obsidian-950/60 text-slate-300 hover:border-obsidian-700'
@@ -715,9 +785,9 @@ export default function App() {
                       {signingMode === 'base64' && (
                         <label className="flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-obsidian-700 bg-obsidian-900 px-4 py-3 text-xs">
                           <span className="font-semibold text-slate-200">
-                            {keystoreFile ? keystoreFile.name : 'اختر ملف Keystore (.jks)'}
+                            {keystoreFile ? keystoreFile.name : t.signing.chooseKeystore}
                           </span>
-                          <span className="rounded-lg bg-sky-500/15 px-3 py-1 font-bold text-sky-300">تصفح</span>
+                          <span className="rounded-lg bg-sky-500/15 px-3 py-1 font-bold text-sky-300">{t.signing.browse}</span>
                           <input
                             type="file"
                             accept=".jks,.keystore"
@@ -729,7 +799,7 @@ export default function App() {
 
                       <div className="grid gap-3 sm:grid-cols-3">
                         <div>
-                          <label className="mb-1 block text-xs font-bold text-slate-400">Key Alias</label>
+                          <label className="mb-1 block text-xs font-bold text-slate-400">{t.signing.keyAlias}</label>
                           <input
                             type="text"
                             dir="ltr"
@@ -739,7 +809,7 @@ export default function App() {
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs font-bold text-slate-400">Keystore Password</label>
+                          <label className="mb-1 block text-xs font-bold text-slate-400">{t.signing.keystorePass}</label>
                           <input
                             type="password"
                             dir="ltr"
@@ -749,7 +819,7 @@ export default function App() {
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs font-bold text-slate-400">Key Password</label>
+                          <label className="mb-1 block text-xs font-bold text-slate-400">{t.signing.keyPass}</label>
                           <input
                             type="password"
                             dir="ltr"
@@ -763,7 +833,7 @@ export default function App() {
                       {signingMode === 'generate' && (
                         <div className="flex items-center gap-2 text-xs text-slate-400">
                           <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                          <span>سيتم تضمين ملف Keystore (`.jks`) داخل مخرجات التحميل بعد انتهاء البناء.</span>
+                          <span>{t.signing.autoSignNote}</span>
                         </div>
                       )}
                     </div>
@@ -778,7 +848,7 @@ export default function App() {
                   onClick={() => setTab(TABS[tabIndex - 1].id)}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-obsidian-700 bg-obsidian-950 px-4 py-2.5 text-xs font-bold text-slate-300 transition hover:border-sky-500 disabled:opacity-40"
                 >
-                  <ChevronRight className="h-4 w-4" /> السابق
+                  <PrevIcon className="h-4 w-4" /> {t.nav.prev}
                 </button>
 
                 {tabIndex < TABS.length - 1 ? (
@@ -787,7 +857,7 @@ export default function App() {
                     onClick={() => setTab(TABS[tabIndex + 1].id)}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-sky-400"
                   >
-                    التالي <ChevronLeft className="h-4 w-4" />
+                    {t.nav.next} <NextIcon className="h-4 w-4" />
                   </button>
                 ) : (
                   <button
@@ -796,7 +866,7 @@ export default function App() {
                     className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-sky-400 to-blue-600 px-6 py-2.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:brightness-110 disabled:opacity-50"
                   >
                     <Hammer className="h-4 w-4" />
-                    {submitting ? 'جاري بدء البناء...' : 'تشغيل البناء'}
+                    {submitting ? t.nav.startingBuild : t.nav.startBuild}
                   </button>
                 )}
               </div>
@@ -811,6 +881,8 @@ export default function App() {
                 sourceFileName={zipFile?.name}
                 iconPreviewUrl={iconPreview}
                 webView={webView}
+                t={t}
+                isRtl={isRtl}
               />
             </aside>
           </div>
