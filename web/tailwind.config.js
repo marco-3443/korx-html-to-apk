@@ -4,13 +4,16 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"IBM Plex Sans Arabic"', '"Inter"', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+      },
       colors: {
-        obsidian: {
-          950: '#090B10',
-          900: '#0E121B',
-          850: '#131926',
-          800: '#1A2233',
-          700: '#263147'
+        studio: {
+          bg: '#09090B',
+          panel: '#0D0D11',
+          elevated: '#121218',
+          subtle: '#181820'
         }
       }
     }

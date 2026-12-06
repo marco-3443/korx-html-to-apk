@@ -100,6 +100,9 @@ export interface Translations {
   preview: {
     appScreen: string;
     splashScreen: string;
+    packageInfo: string;
+    rotate: string;
+    zoom: string;
     externalSite: string;
     zipBundle: string;
     directHtml: string;
@@ -108,6 +111,11 @@ export interface Translations {
     noScreenshotBadge: string;
   };
   monitor: {
+    pipelineTitle: string;
+    stageDispatch: string;
+    stageQueue: string;
+    stageGradle: string;
+    stageArtifacts: string;
     searching: string;
     queued: string;
     inProgress: string;
@@ -221,8 +229,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       buildFailed: 'فشل تشغيل البناء'
     },
     preview: {
-      appScreen: 'شاشة التطبيق',
-      splashScreen: 'شاشة البداية',
+      appScreen: 'التطبيق',
+      splashScreen: 'البداية',
+      packageInfo: 'الحزمة',
+      rotate: 'تدوير',
+      zoom: 'تكبير',
       externalSite: 'موقع ويب خارجي',
       zipBundle: 'حزمة موقع (ZIP)',
       directHtml: 'كود HTML مباشر',
@@ -231,6 +242,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       noScreenshotBadge: 'منع التصوير'
     },
     monitor: {
+      pipelineTitle: 'خط التجميع الحي (Build Pipeline)',
+      stageDispatch: 'إرسال الطلب والتحقق',
+      stageQueue: 'طابور GitHub Actions',
+      stageGradle: 'تجميع Gradle وتوقيع الحزمة',
+      stageArtifacts: 'تجهيز ملفات التحميل',
       searching: 'جاري بدء البناء على الخادم السحابي...',
       queued: 'في طابور البناء...',
       inProgress: 'جاري بناء التطبيق (APK / AAB)...',
@@ -342,8 +358,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       buildFailed: 'Build dispatch failed'
     },
     preview: {
-      appScreen: 'App Screen',
-      splashScreen: 'Splash Screen',
+      appScreen: 'App UI',
+      splashScreen: 'Splash',
+      packageInfo: 'Manifest',
+      rotate: 'Rotate',
+      zoom: 'Zoom',
       externalSite: 'External Website',
       zipBundle: 'ZIP Web Bundle',
       directHtml: 'Direct HTML Code',
@@ -352,6 +371,11 @@ export const TRANSLATIONS: Record<Lang, Translations> = {
       noScreenshotBadge: 'No Screenshots'
     },
     monitor: {
+      pipelineTitle: 'Live Build Pipeline',
+      stageDispatch: 'Dispatch & WASM Verify',
+      stageQueue: 'GitHub Actions Queue',
+      stageGradle: 'Gradle Release & Signing',
+      stageArtifacts: 'Artifacts Ready',
       searching: 'Starting build on cloud runner...',
       queued: 'Queued in build pipeline...',
       inProgress: 'Building Android app (APK / AAB)...',

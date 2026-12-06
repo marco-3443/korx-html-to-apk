@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Check,
   ChevronLeft,
@@ -58,7 +59,7 @@ function utf8ToBase64(str: string): string {
   return btoa(bin);
 }
 
-function ToggleRow({
+function TactileToggle({
   label,
   hint,
   checked,
@@ -72,33 +73,40 @@ function ToggleRow({
   isRtl: boolean;
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-obsidian-800 bg-obsidian-950/60 px-4 py-3 transition hover:border-obsidian-700">
-      <div>
-        <div className="text-sm font-semibold text-slate-100">{label}</div>
-        <div className="text-xs text-slate-400">{hint}</div>
+    <motion.label
+      whileTap={{ scale: 0.99 }}
+      className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#0D0D11] px-4 py-3 transition-colors hover:border-white/[0.16] hover:bg-[#121218]"
+    >
+      <div className="min-w-0">
+        <div className="text-xs font-semibold text-zinc-100">{label}</div>
+        <div className="mt-0.5 text-[11px] text-zinc-500">{hint}</div>
       </div>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition ${
-          checked ? 'bg-sky-500' : 'bg-obsidian-700'
+        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+          checked
+            ? 'border-sky-400/50 bg-sky-500'
+            : 'border-white/[0.1] bg-zinc-800'
         }`}
       >
-        <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${
+        <motion.span
+          layout
+          transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+          className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-sm ${
             isRtl
               ? checked
-                ? '-translate-x-6'
-                : '-translate-x-1'
+                ? '-translate-x-[18px]'
+                : '-translate-x-[2px]'
               : checked
-              ? 'translate-x-6'
-              : 'translate-x-1'
+              ? 'translate-x-[18px]'
+              : 'translate-x-[2px]'
           }`}
         />
       </button>
-    </label>
+    </motion.label>
   );
 }
 
@@ -157,7 +165,7 @@ export default function App() {
     allowExternalSchemes: true,
     preventScreenshots: false,
     splashEnabled: true,
-    splashBgColor: '#090B10',
+    splashBgColor: '#09090B',
     splashText: TRANSLATIONS[lang].branding.defaultSplashText
   }));
 
@@ -316,577 +324,628 @@ export default function App() {
   const NextIcon = isRtl ? ChevronLeft : ChevronRight;
 
   return (
-    <div className="min-h-screen bg-[#090B10] text-slate-100">
-      <header className="border-b border-obsidian-800 bg-obsidian-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
+    <div className="flex min-h-screen flex-col bg-[#09090B] text-zinc-100">
+      {/* شريط الأوامر العلوي */}
+      <header className="sticky top-0 z-40 h-14 border-b border-white/[0.08] bg-[#09090B]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 ring-1 ring-sky-500/30">
-              <Layers className="h-5 w-5" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.1] bg-[#121218] text-sky-400">
+              <Layers className="h-4 w-4" />
             </div>
-            <div>
-              <h1 className="text-lg font-extrabold tracking-tight text-white">{t.headerTitle}</h1>
-              <p className="text-xs text-slate-400">{t.headerSubtitle}</p>
+            <div className="flex items-baseline gap-2.5">
+              <h1 className="text-sm font-bold tracking-tight text-white">{t.headerTitle}</h1>
+              <span className="hidden text-xs text-zinc-500 md:inline">• {t.headerSubtitle}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 sm:inline-flex">
+            <span className="hidden items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#121218] px-2.5 py-1 text-[11px] font-medium text-zinc-300 sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               {t.readyBadge}
             </span>
 
-            {/* زر تبديل اللغة [ AR | EN ] */}
+            {/* كبسولة تبديل اللغة الفيزيائية [ AR | EN ] */}
             <div
               role="group"
               aria-label="Language switch"
               dir="ltr"
-              className="inline-flex overflow-hidden rounded-full border border-[#0ea5e9] bg-[#090B10] p-0.5 shadow-sm"
+              className="relative inline-flex rounded-full border border-sky-500/60 bg-[#0D0D11] p-0.5"
             >
-              <button
-                type="button"
-                onClick={() => setLang('ar')}
-                className={`min-w-[44px] rounded-full px-3 py-1 text-xs transition-colors duration-200 ${
-                  lang === 'ar'
-                    ? 'bg-[#0ea5e9] font-bold text-white'
-                    : 'bg-transparent font-semibold text-[#38bdf8] hover:text-sky-200'
-                }`}
-              >
-                AR
-              </button>
-              <button
-                type="button"
-                onClick={() => setLang('en')}
-                className={`min-w-[44px] rounded-full px-3 py-1 text-xs transition-colors duration-200 ${
-                  lang === 'en'
-                    ? 'bg-[#0ea5e9] font-bold text-white'
-                    : 'bg-transparent font-semibold text-[#38bdf8] hover:text-sky-200'
-                }`}
-              >
-                EN
-              </button>
+              {(['ar', 'en'] as Lang[]).map((code) => {
+                const active = lang === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    onClick={() => setLang(code)}
+                    className={`relative min-w-[42px] rounded-full px-3 py-1 text-[11px] uppercase transition-colors ${
+                      active ? 'font-bold text-white' : 'font-semibold text-sky-400 hover:text-sky-200'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="lang-pill"
+                        transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                        className="absolute inset-0 rounded-full bg-[#0ea5e9]"
+                      />
+                    )}
+                    <span className="relative z-10">{code}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-6 py-8">
-        {activeRun ? (
-          <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
-            <GitHubBuildMonitor
-              jobId={activeRun.jobId}
-              dispatchedAt={activeRun.dispatchedAt}
-              workerUrl={WORKER_URL}
-              onReset={() => setActiveRun(null)}
-              t={t}
-            />
-            <div className="hidden lg:block">
-              <PhonePreview
-                appName={appName}
-                packageName={packageName}
-                sourceMode={sourceMode}
-                url={url}
-                sourceFileName={zipFile?.name}
-                iconPreviewUrl={iconPreview}
-                webView={webView}
+      {/* شبكة العمل الهندسية (Workbench Grid) */}
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col border-x border-white/[0.08]">
+        <div className="grid flex-1 grid-cols-1 divide-y divide-white/[0.08] lg:grid-cols-[1fr_380px] lg:divide-x lg:divide-y-0 lg:divide-x-reverse">
+          {/* منطقة التحكم والبناء */}
+          <div className="flex flex-col p-6 sm:p-8">
+            {activeRun ? (
+              <GitHubBuildMonitor
+                jobId={activeRun.jobId}
+                dispatchedAt={activeRun.dispatchedAt}
+                workerUrl={WORKER_URL}
+                onReset={() => setActiveRun(null)}
                 t={t}
-                isRtl={isRtl}
               />
-            </div>
-          </div>
-        ) : (
-          <div className="grid items-start gap-8 lg:grid-cols-[1fr_320px]">
-            <form
-              onSubmit={handleTriggerBuild}
-              className="rounded-2xl border border-obsidian-800 bg-obsidian-900/90 p-6 shadow-2xl"
-            >
-              <div className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {TABS.map((item, idx) => {
-                  const Icon = item.icon;
-                  const active = tab === item.id;
-                  const passed = idx < tabIndex;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setTab(item.id)}
-                      className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 ${alignClass} transition ${
-                        active
-                          ? 'border-sky-500 bg-sky-500/15 text-sky-300'
-                          : passed
-                          ? 'border-obsidian-700 bg-obsidian-850 text-slate-200'
-                          : 'border-obsidian-800 bg-obsidian-950/60 text-slate-400 hover:border-obsidian-700'
-                      }`}
-                    >
-                      <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
-                          active
-                            ? 'bg-sky-500 text-slate-950'
-                            : passed
-                            ? 'bg-emerald-500/20 text-emerald-400'
-                            : 'bg-obsidian-800 text-slate-400'
-                        }`}
-                      >
-                        {passed ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="truncate text-xs font-bold">{item.title}</div>
-                        <div className="truncate text-[10px] opacity-75">{item.subtitle}</div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {error && (
-                <div className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs font-semibold text-rose-300">
-                  {error}
-                </div>
-              )}
-
-              {tab === 'source' && (
-                <div className="space-y-5">
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    {[
-                      { id: 'url' as SourceMode, title: t.source.urlTitle, desc: t.source.urlDesc, icon: Globe },
-                      { id: 'zip' as SourceMode, title: t.source.zipTitle, desc: t.source.zipDesc, icon: FileArchive },
-                      { id: 'html_code' as SourceMode, title: t.source.htmlTitle, desc: t.source.htmlDesc, icon: FileCode2 }
-                    ].map((opt) => {
-                      const Icon = opt.icon;
-                      const selected = sourceMode === opt.id;
+            ) : (
+              <form onSubmit={handleTriggerBuild} className="flex flex-1 flex-col justify-between">
+                <div>
+                  {/* شريط التبويبات بمؤشر انزلاقي فيزيائي */}
+                  <div className="mb-7 grid grid-cols-2 gap-1.5 rounded-xl border border-white/[0.08] bg-[#0D0D11] p-1.5 sm:grid-cols-4">
+                    {TABS.map((item, idx) => {
+                      const Icon = item.icon;
+                      const active = tab === item.id;
+                      const passed = idx < tabIndex;
                       return (
                         <button
-                          key={opt.id}
+                          key={item.id}
                           type="button"
-                          onClick={() => setSourceMode(opt.id)}
-                          className={`flex flex-col items-start gap-2 rounded-xl border p-4 ${alignClass} transition ${
-                            selected
-                              ? 'border-sky-500 bg-sky-500/10 text-white'
-                              : 'border-obsidian-800 bg-obsidian-950/60 text-slate-300 hover:border-obsidian-700'
+                          onClick={() => setTab(item.id)}
+                          className={`relative flex items-center gap-2.5 rounded-lg px-3 py-2 ${alignClass} transition-colors ${
+                            active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
                           }`}
                         >
-                          <Icon className={`h-5 w-5 ${selected ? 'text-sky-400' : 'text-slate-400'}`} />
-                          <div className="text-sm font-bold">{opt.title}</div>
-                          <div className="text-xs text-slate-400">{opt.desc}</div>
+                          {active && (
+                            <motion.span
+                              layoutId="active-tab-pill"
+                              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                              className="absolute inset-0 rounded-lg border border-white/[0.1] bg-[#181820]"
+                            />
+                          )}
+                          <span
+                            className={`relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
+                              active
+                                ? 'bg-sky-500 text-slate-950'
+                                : passed
+                                ? 'bg-emerald-500/15 text-emerald-400'
+                                : 'bg-white/[0.05] text-zinc-400'
+                            }`}
+                          >
+                            {passed && !active ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
+                          </span>
+                          <div className="relative z-10 min-w-0">
+                            <div className="truncate text-xs font-semibold">{item.title}</div>
+                            <div className="truncate text-[10px] text-zinc-500">{item.subtitle}</div>
+                          </div>
                         </button>
                       );
                     })}
                   </div>
 
-                  {sourceMode === 'url' && (
-                    <div>
-                      <label className="mb-2 block text-xs font-bold text-slate-300">{t.source.urlLabel}</label>
-                      <input
-                        type="url"
-                        dir="ltr"
-                        required
-                        value={url}
-                        onChange={(e) => setUrl(e.target.value)}
-                        className="w-full rounded-xl border border-obsidian-700 bg-obsidian-950 px-4 py-3 font-mono text-sm text-white focus:border-sky-500 focus:outline-none"
-                      />
-                    </div>
-                  )}
-
-                  {sourceMode === 'zip' && (
-                    <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-obsidian-700 bg-obsidian-950/70 p-8 text-center transition hover:border-sky-500">
-                      <Upload className="h-8 w-8 text-sky-400" />
-                      <div className="text-sm font-bold text-slate-200">
-                        {zipFile ? zipFile.name : t.source.zipPick}
-                      </div>
-                      {zipReport && (
-                        <div className="mt-1 font-mono text-[11px] text-emerald-400" dir="ltr">
-                          {t.source.wasmVerified} • {zipReport.fileCount} {t.source.filesCount} • SHA-256: {zipReport.sha256Hex.slice(0, 16)}...
-                        </div>
-                      )}
-                      <input
-                        type="file"
-                        accept=".zip"
-                        className="hidden"
-                        onChange={(e) => handleZipChange(e.target.files?.[0] || null)}
-                      />
-                    </label>
-                  )}
-
-                  {sourceMode === 'html_code' && (
-                    <div>
-                      <label className="mb-2 block text-xs font-bold text-slate-300">{t.source.htmlLabel}</label>
-                      <textarea
-                        dir="ltr"
-                        rows={10}
-                        value={htmlCode}
-                        onChange={(e) => setHtmlCode(e.target.value)}
-                        className="w-full rounded-xl border border-obsidian-700 bg-obsidian-950 p-3.5 font-mono text-xs text-slate-100 focus:border-sky-500 focus:outline-none"
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {tab === 'branding' && (
-                <div className="space-y-5">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.branding.appName}</label>
-                      <input
-                        type="text"
-                        required
-                        value={appName}
-                        onChange={(e) => setAppName(e.target.value)}
-                        className="w-full rounded-xl border border-obsidian-700 bg-obsidian-950 px-3.5 py-2.5 text-sm text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.branding.packageName}</label>
-                      <input
-                        type="text"
-                        dir="ltr"
-                        required
-                        value={packageName}
-                        onChange={(e) => setPackageName(e.target.value)}
-                        className="w-full rounded-xl border border-obsidian-700 bg-obsidian-950 px-3.5 py-2.5 font-mono text-sm text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.branding.versionName}</label>
-                      <input
-                        type="text"
-                        dir="ltr"
-                        value={versionName}
-                        onChange={(e) => setVersionName(e.target.value)}
-                        className="w-full rounded-xl border border-obsidian-700 bg-obsidian-950 px-3.5 py-2.5 font-mono text-sm text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.branding.versionCode}</label>
-                      <input
-                        type="number"
-                        min={1}
-                        dir="ltr"
-                        value={versionCode}
-                        onChange={(e) => setVersionCode(Math.max(1, Number(e.target.value) || 1))}
-                        className="w-full rounded-xl border border-obsidian-700 bg-obsidian-950 px-3.5 py-2.5 font-mono text-sm text-white"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 rounded-xl border border-obsidian-800 bg-obsidian-950/60 p-4">
-                    {iconPreview ? (
-                      <img src={iconPreview} alt="Preview" className="h-16 w-16 rounded-2xl object-cover ring-1 ring-sky-500/40" />
-                    ) : (
-                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-obsidian-800 text-slate-400">
-                        <ImagePlus className="h-7 w-7" />
-                      </div>
+                  <AnimatePresence>
+                    {error && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        className="mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-300"
+                      >
+                        {error}
+                      </motion.div>
                     )}
-                    <div className="flex-1">
-                      <div className="text-sm font-bold text-slate-200">{t.branding.iconTitle}</div>
-                      <div className="text-xs text-slate-400">{t.branding.iconDesc}</div>
-                    </div>
-                    <label className="cursor-pointer rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/20">
-                      {t.branding.chooseIcon}
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="hidden"
-                        onChange={(e) => handleIconChange(e.target.files?.[0] || null)}
-                      />
-                    </label>
-                  </div>
+                  </AnimatePresence>
 
-                  <div className="space-y-3 rounded-xl border border-obsidian-800 bg-obsidian-950/60 p-4">
-                    <ToggleRow
-                      label={t.branding.splashEnable}
-                      hint={t.branding.splashEnableHint}
-                      checked={webView.splashEnabled}
-                      onChange={(val) => setWebView((w) => ({ ...w, splashEnabled: val }))}
-                      isRtl={isRtl}
-                    />
-                    {webView.splashEnabled && (
-                      <div className="grid gap-3 pt-2 sm:grid-cols-2">
-                        <div>
-                          <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.branding.splashBg}</label>
-                          <div className="flex items-center gap-2">
+                  {/* محتوى التبويبات مع انتقال سلس */}
+                  <AnimatePresence mode="wait">
+                    {tab === 'source' && (
+                      <motion.div
+                        key="source"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.16 }}
+                        className="space-y-5"
+                      >
+                        <div className="grid gap-3 sm:grid-cols-3">
+                          {[
+                            { id: 'url' as SourceMode, title: t.source.urlTitle, desc: t.source.urlDesc, icon: Globe },
+                            { id: 'zip' as SourceMode, title: t.source.zipTitle, desc: t.source.zipDesc, icon: FileArchive },
+                            { id: 'html_code' as SourceMode, title: t.source.htmlTitle, desc: t.source.htmlDesc, icon: FileCode2 }
+                          ].map((opt) => {
+                            const Icon = opt.icon;
+                            const selected = sourceMode === opt.id;
+                            return (
+                              <motion.button
+                                key={opt.id}
+                                type="button"
+                                whileTap={{ scale: 0.98 }}
+                                onClick={() => setSourceMode(opt.id)}
+                                className={`flex flex-col items-start gap-2 rounded-xl border p-4 ${alignClass} transition-colors ${
+                                  selected
+                                    ? 'border-sky-500/50 bg-sky-500/[0.08] text-white'
+                                    : 'border-white/[0.08] bg-[#0D0D11] text-zinc-300 hover:border-white/[0.16]'
+                                }`}
+                              >
+                                <Icon className={`h-4 w-4 ${selected ? 'text-sky-400' : 'text-zinc-500'}`} />
+                                <div className="text-xs font-semibold">{opt.title}</div>
+                                <div className="text-[11px] text-zinc-500">{opt.desc}</div>
+                              </motion.button>
+                            );
+                          })}
+                        </div>
+
+                        {sourceMode === 'url' && (
+                          <div>
+                            <label className="mb-2 block text-xs font-medium text-zinc-400">{t.source.urlLabel}</label>
                             <input
-                              type="color"
-                              value={webView.splashBgColor}
-                              onChange={(e) => setWebView((w) => ({ ...w, splashBgColor: e.target.value }))}
-                              className="h-10 w-12 cursor-pointer rounded-lg border border-obsidian-700 bg-obsidian-900 p-1"
+                              type="url"
+                              dir="ltr"
+                              required
+                              value={url}
+                              onChange={(e) => setUrl(e.target.value)}
+                              className="w-full rounded-xl border border-white/[0.08] bg-[#0D0D11] px-4 py-3 font-mono text-xs text-white transition-colors focus:border-sky-500/60 focus:outline-none"
                             />
+                          </div>
+                        )}
+
+                        {sourceMode === 'zip' && (
+                          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/[0.14] bg-[#0D0D11] p-8 text-center transition-colors hover:border-sky-500/50">
+                            <Upload className="h-6 w-6 text-sky-400" />
+                            <div className="text-xs font-semibold text-zinc-200">
+                              {zipFile ? zipFile.name : t.source.zipPick}
+                            </div>
+                            {zipReport && (
+                              <div className="mt-1 font-mono text-[11px] text-emerald-400" dir="ltr">
+                                {t.source.wasmVerified} • {zipReport.fileCount} {t.source.filesCount} • SHA-256: {zipReport.sha256Hex.slice(0, 16)}...
+                              </div>
+                            )}
+                            <input
+                              type="file"
+                              accept=".zip"
+                              className="hidden"
+                              onChange={(e) => handleZipChange(e.target.files?.[0] || null)}
+                            />
+                          </label>
+                        )}
+
+                        {sourceMode === 'html_code' && (
+                          <div>
+                            <label className="mb-2 block text-xs font-medium text-zinc-400">{t.source.htmlLabel}</label>
+                            <textarea
+                              dir="ltr"
+                              rows={10}
+                              value={htmlCode}
+                              onChange={(e) => setHtmlCode(e.target.value)}
+                              className="w-full rounded-xl border border-white/[0.08] bg-[#0D0D11] p-3.5 font-mono text-xs text-zinc-100 transition-colors focus:border-sky-500/60 focus:outline-none"
+                            />
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+
+                    {tab === 'branding' && (
+                      <motion.div
+                        key="branding"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.16 }}
+                        className="space-y-5"
+                      >
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <label className="mb-1.5 block text-xs font-medium text-zinc-400">{t.branding.appName}</label>
+                            <input
+                              type="text"
+                              required
+                              value={appName}
+                              onChange={(e) => setAppName(e.target.value)}
+                              className="w-full rounded-xl border border-white/[0.08] bg-[#0D0D11] px-3.5 py-2.5 text-xs text-white focus:border-sky-500/60 focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1.5 block text-xs font-medium text-zinc-400">{t.branding.packageName}</label>
                             <input
                               type="text"
                               dir="ltr"
-                              value={webView.splashBgColor}
-                              onChange={(e) => setWebView((w) => ({ ...w, splashBgColor: e.target.value }))}
-                              className="flex-1 rounded-xl border border-obsidian-700 bg-obsidian-900 px-3 py-2 font-mono text-xs text-white"
+                              required
+                              value={packageName}
+                              onChange={(e) => setPackageName(e.target.value)}
+                              className="w-full rounded-xl border border-white/[0.08] bg-[#0D0D11] px-3.5 py-2.5 font-mono text-xs text-white focus:border-sky-500/60 focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1.5 block text-xs font-medium text-zinc-400">{t.branding.versionName}</label>
+                            <input
+                              type="text"
+                              dir="ltr"
+                              value={versionName}
+                              onChange={(e) => setVersionName(e.target.value)}
+                              className="w-full rounded-xl border border-white/[0.08] bg-[#0D0D11] px-3.5 py-2.5 font-mono text-xs text-white focus:border-sky-500/60 focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="mb-1.5 block text-xs font-medium text-zinc-400">{t.branding.versionCode}</label>
+                            <input
+                              type="number"
+                              min={1}
+                              dir="ltr"
+                              value={versionCode}
+                              onChange={(e) => setVersionCode(Math.max(1, Number(e.target.value) || 1))}
+                              className="w-full rounded-xl border border-white/[0.08] bg-[#0D0D11] px-3.5 py-2.5 font-mono text-xs text-white focus:border-sky-500/60 focus:outline-none"
                             />
                           </div>
                         </div>
-                        <div>
-                          <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.branding.splashText}</label>
-                          <input
-                            type="text"
-                            value={webView.splashText}
-                            onChange={(e) => setWebView((w) => ({ ...w, splashText: e.target.value }))}
-                            className="w-full rounded-xl border border-obsidian-700 bg-obsidian-900 px-3 py-2 text-sm text-white"
-                          />
+
+                        <div className="flex flex-wrap items-center gap-4 rounded-xl border border-white/[0.08] bg-[#0D0D11] p-4">
+                          {iconPreview ? (
+                            <img src={iconPreview} alt="Preview" className="h-14 w-14 rounded-xl object-cover ring-1 ring-white/15" />
+                          ) : (
+                            <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-white/[0.08] bg-[#121218] text-zinc-500">
+                              <ImagePlus className="h-6 w-6" />
+                            </div>
+                          )}
+                          <div className="flex-1">
+                            <div className="text-xs font-semibold text-zinc-200">{t.branding.iconTitle}</div>
+                            <div className="mt-0.5 text-[11px] text-zinc-500">{t.branding.iconDesc}</div>
+                          </div>
+                          <label className="cursor-pointer rounded-lg border border-sky-500/40 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/20">
+                            {t.branding.chooseIcon}
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              className="hidden"
+                              onChange={(e) => handleIconChange(e.target.files?.[0] || null)}
+                            />
+                          </label>
                         </div>
-                      </div>
+
+                        <div className="space-y-3 rounded-xl border border-white/[0.08] bg-[#0D0D11] p-4">
+                          <TactileToggle
+                            label={t.branding.splashEnable}
+                            hint={t.branding.splashEnableHint}
+                            checked={webView.splashEnabled}
+                            onChange={(val) => setWebView((w) => ({ ...w, splashEnabled: val }))}
+                            isRtl={isRtl}
+                          />
+                          {webView.splashEnabled && (
+                            <div className="grid gap-3 pt-1 sm:grid-cols-2">
+                              <div>
+                                <label className="mb-1.5 block text-xs font-medium text-zinc-400">{t.branding.splashBg}</label>
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="color"
+                                    value={webView.splashBgColor}
+                                    onChange={(e) => setWebView((w) => ({ ...w, splashBgColor: e.target.value }))}
+                                    className="h-9 w-11 cursor-pointer rounded-lg border border-white/[0.08] bg-[#09090B] p-1"
+                                  />
+                                  <input
+                                    type="text"
+                                    dir="ltr"
+                                    value={webView.splashBgColor}
+                                    onChange={(e) => setWebView((w) => ({ ...w, splashBgColor: e.target.value }))}
+                                    className="flex-1 rounded-lg border border-white/[0.08] bg-[#09090B] px-3 py-2 font-mono text-xs text-white"
+                                  />
+                                </div>
+                              </div>
+                              <div>
+                                <label className="mb-1.5 block text-xs font-medium text-zinc-400">{t.branding.splashText}</label>
+                                <input
+                                  type="text"
+                                  value={webView.splashText}
+                                  onChange={(e) => setWebView((w) => ({ ...w, splashText: e.target.value }))}
+                                  className="w-full rounded-lg border border-white/[0.08] bg-[#09090B] px-3 py-2 text-xs text-white"
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
                     )}
-                  </div>
+
+                    {tab === 'features' && (
+                      <motion.div
+                        key="features"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.16 }}
+                        className="space-y-4"
+                      >
+                        <div className="grid gap-2.5 sm:grid-cols-2">
+                          <TactileToggle
+                            label={t.features.offlineCache}
+                            hint={t.features.offlineCacheHint}
+                            checked={webView.enableCache}
+                            onChange={(v) => setWebView((w) => ({ ...w, enableCache: v }))}
+                            isRtl={isRtl}
+                          />
+                          <TactileToggle
+                            label={t.features.swipeRefresh}
+                            hint={t.features.swipeRefreshHint}
+                            checked={webView.enableSwipeRefresh}
+                            onChange={(v) => setWebView((w) => ({ ...w, enableSwipeRefresh: v }))}
+                            isRtl={isRtl}
+                          />
+                          <TactileToggle
+                            label={t.features.fullscreen}
+                            hint={t.features.fullscreenHint}
+                            checked={webView.fullscreen}
+                            onChange={(v) => setWebView((w) => ({ ...w, fullscreen: v }))}
+                            isRtl={isRtl}
+                          />
+                          <TactileToggle
+                            label={t.features.camera}
+                            hint={t.features.cameraHint}
+                            checked={webView.enableCamera}
+                            onChange={(v) => setWebView((w) => ({ ...w, enableCamera: v }))}
+                            isRtl={isRtl}
+                          />
+                          <TactileToggle
+                            label={t.features.microphone}
+                            hint={t.features.microphoneHint}
+                            checked={webView.enableMicrophone}
+                            onChange={(v) => setWebView((w) => ({ ...w, enableMicrophone: v }))}
+                            isRtl={isRtl}
+                          />
+                          <TactileToggle
+                            label={t.features.gps}
+                            hint={t.features.gpsHint}
+                            checked={webView.enableGeolocation}
+                            onChange={(v) => setWebView((w) => ({ ...w, enableGeolocation: v }))}
+                            isRtl={isRtl}
+                          />
+                          <TactileToggle
+                            label={t.features.downloads}
+                            hint={t.features.downloadsHint}
+                            checked={webView.enableDownloads}
+                            onChange={(v) => setWebView((w) => ({ ...w, enableDownloads: v }))}
+                            isRtl={isRtl}
+                          />
+                          <TactileToggle
+                            label={t.features.preventScreenshots}
+                            hint={t.features.preventScreenshotsHint}
+                            checked={webView.preventScreenshots}
+                            onChange={(v) => setWebView((w) => ({ ...w, preventScreenshots: v }))}
+                            isRtl={isRtl}
+                          />
+                        </div>
+
+                        <div className="grid gap-4 rounded-xl border border-white/[0.08] bg-[#0D0D11] p-4 sm:grid-cols-2">
+                          <div>
+                            <label className="mb-1.5 block text-xs font-medium text-zinc-400">{t.features.statusBarColor}</label>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="color"
+                                value={webView.statusBarColor}
+                                onChange={(e) => setWebView((w) => ({ ...w, statusBarColor: e.target.value }))}
+                                className="h-9 w-11 cursor-pointer rounded-lg border border-white/[0.08] bg-[#09090B] p-1"
+                              />
+                              <input
+                                type="text"
+                                dir="ltr"
+                                value={webView.statusBarColor}
+                                onChange={(e) => setWebView((w) => ({ ...w, statusBarColor: e.target.value }))}
+                                className="flex-1 rounded-lg border border-white/[0.08] bg-[#09090B] px-3 py-2 font-mono text-xs text-white"
+                              />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="mb-1.5 block text-xs font-medium text-zinc-400">{t.features.userAgent}</label>
+                            <input
+                              type="text"
+                              dir="ltr"
+                              value={webView.userAgent}
+                              onChange={(e) => setWebView((w) => ({ ...w, userAgent: e.target.value }))}
+                              placeholder={t.features.userAgentPlaceholder}
+                              className="w-full rounded-lg border border-white/[0.08] bg-[#09090B] px-3 py-2 font-mono text-xs text-white placeholder-zinc-600"
+                            />
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {tab === 'signing' && (
+                      <motion.div
+                        key="signing"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.16 }}
+                        className="space-y-5"
+                      >
+                        <div>
+                          <label className="mb-2 block text-xs font-medium text-zinc-400">{t.signing.outputFormat}</label>
+                          <div className="grid grid-cols-3 gap-2.5">
+                            {[
+                              { id: 'apk' as BuildTarget, label: t.signing.apkOnly, desc: t.signing.apkOnlyDesc },
+                              { id: 'aab' as BuildTarget, label: t.signing.aabOnly, desc: t.signing.aabOnlyDesc },
+                              { id: 'both' as BuildTarget, label: t.signing.both, desc: t.signing.bothDesc }
+                            ].map((item) => {
+                              const active = buildTarget === item.id;
+                              return (
+                                <motion.button
+                                  key={item.id}
+                                  type="button"
+                                  whileTap={{ scale: 0.98 }}
+                                  onClick={() => setBuildTarget(item.id)}
+                                  className={`rounded-xl border p-3 text-center transition-colors ${
+                                    active
+                                      ? 'border-sky-500/50 bg-sky-500/[0.08] text-sky-300'
+                                      : 'border-white/[0.08] bg-[#0D0D11] text-zinc-300 hover:border-white/[0.16]'
+                                  }`}
+                                >
+                                  <div className="text-xs font-bold">{item.label}</div>
+                                  <div className="mt-0.5 text-[11px] text-zinc-500">{item.desc}</div>
+                                </motion.button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="mb-2 block text-xs font-medium text-zinc-400">{t.signing.signingMethod}</label>
+                          <div className="grid gap-2.5 sm:grid-cols-3">
+                            {[
+                              { id: 'generate' as SigningMode, title: t.signing.autoSign, desc: t.signing.autoSignDesc },
+                              { id: 'base64' as SigningMode, title: t.signing.uploadKey, desc: t.signing.uploadKeyDesc },
+                              { id: 'none' as SigningMode, title: t.signing.noSign, desc: t.signing.noSignDesc }
+                            ].map((m) => {
+                              const active = signingMode === m.id;
+                              return (
+                                <motion.button
+                                  key={m.id}
+                                  type="button"
+                                  whileTap={{ scale: 0.98 }}
+                                  onClick={() => setSigningMode(m.id)}
+                                  className={`rounded-xl border p-3 ${alignClass} transition-colors ${
+                                    active
+                                      ? 'border-sky-500/50 bg-sky-500/[0.08] text-sky-300'
+                                      : 'border-white/[0.08] bg-[#0D0D11] text-zinc-300 hover:border-white/[0.16]'
+                                  }`}
+                                >
+                                  <div className="text-xs font-bold">{m.title}</div>
+                                  <div className="mt-0.5 text-[11px] text-zinc-500">{m.desc}</div>
+                                </motion.button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {signingMode !== 'none' && (
+                          <div className="space-y-4 rounded-xl border border-white/[0.08] bg-[#0D0D11] p-4">
+                            {signingMode === 'base64' && (
+                              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-dashed border-white/[0.14] bg-[#09090B] px-4 py-3 text-xs">
+                                <span className="font-medium text-zinc-200">
+                                  {keystoreFile ? keystoreFile.name : t.signing.chooseKeystore}
+                                </span>
+                                <span className="rounded bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-300">
+                                  {t.signing.browse}
+                                </span>
+                                <input
+                                  type="file"
+                                  accept=".jks,.keystore"
+                                  className="hidden"
+                                  onChange={(e) => setKeystoreFile(e.target.files?.[0] || null)}
+                                />
+                              </label>
+                            )}
+
+                            <div className="grid gap-3 sm:grid-cols-3">
+                              <div>
+                                <label className="mb-1 block text-[11px] font-medium text-zinc-400">{t.signing.keyAlias}</label>
+                                <input
+                                  type="text"
+                                  dir="ltr"
+                                  value={keyAlias}
+                                  onChange={(e) => setKeyAlias(e.target.value)}
+                                  className="w-full rounded-lg border border-white/[0.08] bg-[#09090B] px-3 py-2 font-mono text-xs text-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="mb-1 block text-[11px] font-medium text-zinc-400">{t.signing.keystorePass}</label>
+                                <input
+                                  type="password"
+                                  dir="ltr"
+                                  value={keystorePassword}
+                                  onChange={(e) => setKeystorePassword(e.target.value)}
+                                  className="w-full rounded-lg border border-white/[0.08] bg-[#09090B] px-3 py-2 font-mono text-xs text-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="mb-1 block text-[11px] font-medium text-zinc-400">{t.signing.keyPass}</label>
+                                <input
+                                  type="password"
+                                  dir="ltr"
+                                  value={keyPassword}
+                                  onChange={(e) => setKeyPassword(e.target.value)}
+                                  className="w-full rounded-lg border border-white/[0.08] bg-[#09090B] px-3 py-2 font-mono text-xs text-white"
+                                />
+                              </div>
+                            </div>
+
+                            {signingMode === 'generate' && (
+                              <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+                                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
+                                <span>{t.signing.autoSignNote}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
-              )}
 
-              {tab === 'features' && (
-                <div className="space-y-4">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <ToggleRow
-                      label={t.features.offlineCache}
-                      hint={t.features.offlineCacheHint}
-                      checked={webView.enableCache}
-                      onChange={(v) => setWebView((w) => ({ ...w, enableCache: v }))}
-                      isRtl={isRtl}
-                    />
-                    <ToggleRow
-                      label={t.features.swipeRefresh}
-                      hint={t.features.swipeRefreshHint}
-                      checked={webView.enableSwipeRefresh}
-                      onChange={(v) => setWebView((w) => ({ ...w, enableSwipeRefresh: v }))}
-                      isRtl={isRtl}
-                    />
-                    <ToggleRow
-                      label={t.features.fullscreen}
-                      hint={t.features.fullscreenHint}
-                      checked={webView.fullscreen}
-                      onChange={(v) => setWebView((w) => ({ ...w, fullscreen: v }))}
-                      isRtl={isRtl}
-                    />
-                    <ToggleRow
-                      label={t.features.camera}
-                      hint={t.features.cameraHint}
-                      checked={webView.enableCamera}
-                      onChange={(v) => setWebView((w) => ({ ...w, enableCamera: v }))}
-                      isRtl={isRtl}
-                    />
-                    <ToggleRow
-                      label={t.features.microphone}
-                      hint={t.features.microphoneHint}
-                      checked={webView.enableMicrophone}
-                      onChange={(v) => setWebView((w) => ({ ...w, enableMicrophone: v }))}
-                      isRtl={isRtl}
-                    />
-                    <ToggleRow
-                      label={t.features.gps}
-                      hint={t.features.gpsHint}
-                      checked={webView.enableGeolocation}
-                      onChange={(v) => setWebView((w) => ({ ...w, enableGeolocation: v }))}
-                      isRtl={isRtl}
-                    />
-                    <ToggleRow
-                      label={t.features.downloads}
-                      hint={t.features.downloadsHint}
-                      checked={webView.enableDownloads}
-                      onChange={(v) => setWebView((w) => ({ ...w, enableDownloads: v }))}
-                      isRtl={isRtl}
-                    />
-                    <ToggleRow
-                      label={t.features.preventScreenshots}
-                      hint={t.features.preventScreenshotsHint}
-                      checked={webView.preventScreenshots}
-                      onChange={(v) => setWebView((w) => ({ ...w, preventScreenshots: v }))}
-                      isRtl={isRtl}
-                    />
-                  </div>
+                {/* شريط التنقل السفلي */}
+                <div className="mt-8 flex items-center justify-between border-t border-white/[0.08] pt-5">
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.97 }}
+                    disabled={tabIndex === 0}
+                    onClick={() => setTab(TABS[tabIndex - 1].id)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0D0D11] px-4 py-2 text-xs font-semibold text-zinc-300 transition hover:border-white/20 disabled:opacity-35"
+                  >
+                    <PrevIcon className="h-3.5 w-3.5" /> {t.nav.prev}
+                  </motion.button>
 
-                  <div className="grid gap-4 rounded-xl border border-obsidian-800 bg-obsidian-950/60 p-4 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.features.statusBarColor}</label>
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="color"
-                          value={webView.statusBarColor}
-                          onChange={(e) => setWebView((w) => ({ ...w, statusBarColor: e.target.value }))}
-                          className="h-10 w-12 cursor-pointer rounded-lg border border-obsidian-700 bg-obsidian-900 p-1"
-                        />
-                        <input
-                          type="text"
-                          dir="ltr"
-                          value={webView.statusBarColor}
-                          onChange={(e) => setWebView((w) => ({ ...w, statusBarColor: e.target.value }))}
-                          className="flex-1 rounded-xl border border-obsidian-700 bg-obsidian-900 px-3 py-2 font-mono text-xs text-white"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-slate-300">{t.features.userAgent}</label>
-                      <input
-                        type="text"
-                        dir="ltr"
-                        value={webView.userAgent}
-                        onChange={(e) => setWebView((w) => ({ ...w, userAgent: e.target.value }))}
-                        placeholder={t.features.userAgentPlaceholder}
-                        className="w-full rounded-xl border border-obsidian-700 bg-obsidian-900 px-3.5 py-2.5 font-mono text-xs text-white"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {tab === 'signing' && (
-                <div className="space-y-5">
-                  <div>
-                    <label className="mb-2 block text-xs font-bold text-slate-300">{t.signing.outputFormat}</label>
-                    <div className="grid grid-cols-3 gap-2.5">
-                      {[
-                        { id: 'apk' as BuildTarget, label: t.signing.apkOnly, desc: t.signing.apkOnlyDesc },
-                        { id: 'aab' as BuildTarget, label: t.signing.aabOnly, desc: t.signing.aabOnlyDesc },
-                        { id: 'both' as BuildTarget, label: t.signing.both, desc: t.signing.bothDesc }
-                      ].map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setBuildTarget(item.id)}
-                          className={`rounded-xl border p-3 text-center transition ${
-                            buildTarget === item.id
-                              ? 'border-sky-500 bg-sky-500/15 text-sky-300'
-                              : 'border-obsidian-800 bg-obsidian-950/60 text-slate-300 hover:border-obsidian-700'
-                          }`}
-                        >
-                          <div className="text-sm font-bold">{item.label}</div>
-                          <div className="text-[11px] text-slate-400">{item.desc}</div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="mb-2 block text-xs font-bold text-slate-300">{t.signing.signingMethod}</label>
-                    <div className="grid gap-2.5 sm:grid-cols-3">
-                      {[
-                        { id: 'generate' as SigningMode, title: t.signing.autoSign, desc: t.signing.autoSignDesc },
-                        { id: 'base64' as SigningMode, title: t.signing.uploadKey, desc: t.signing.uploadKeyDesc },
-                        { id: 'none' as SigningMode, title: t.signing.noSign, desc: t.signing.noSignDesc }
-                      ].map((m) => (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => setSigningMode(m.id)}
-                          className={`rounded-xl border p-3 ${alignClass} transition ${
-                            signingMode === m.id
-                              ? 'border-sky-500 bg-sky-500/15 text-sky-300'
-                              : 'border-obsidian-800 bg-obsidian-950/60 text-slate-300 hover:border-obsidian-700'
-                          }`}
-                        >
-                          <div className="text-sm font-bold">{m.title}</div>
-                          <div className="text-[11px] text-slate-400">{m.desc}</div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {signingMode !== 'none' && (
-                    <div className="space-y-4 rounded-xl border border-obsidian-800 bg-obsidian-950/60 p-4">
-                      {signingMode === 'base64' && (
-                        <label className="flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-obsidian-700 bg-obsidian-900 px-4 py-3 text-xs">
-                          <span className="font-semibold text-slate-200">
-                            {keystoreFile ? keystoreFile.name : t.signing.chooseKeystore}
-                          </span>
-                          <span className="rounded-lg bg-sky-500/15 px-3 py-1 font-bold text-sky-300">{t.signing.browse}</span>
-                          <input
-                            type="file"
-                            accept=".jks,.keystore"
-                            className="hidden"
-                            onChange={(e) => setKeystoreFile(e.target.files?.[0] || null)}
-                          />
-                        </label>
-                      )}
-
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        <div>
-                          <label className="mb-1 block text-xs font-bold text-slate-400">{t.signing.keyAlias}</label>
-                          <input
-                            type="text"
-                            dir="ltr"
-                            value={keyAlias}
-                            onChange={(e) => setKeyAlias(e.target.value)}
-                            className="w-full rounded-xl border border-obsidian-700 bg-obsidian-900 px-3 py-2 font-mono text-xs text-white"
-                          />
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-xs font-bold text-slate-400">{t.signing.keystorePass}</label>
-                          <input
-                            type="password"
-                            dir="ltr"
-                            value={keystorePassword}
-                            onChange={(e) => setKeystorePassword(e.target.value)}
-                            className="w-full rounded-xl border border-obsidian-700 bg-obsidian-900 px-3 py-2 font-mono text-xs text-white"
-                          />
-                        </div>
-                        <div>
-                          <label className="mb-1 block text-xs font-bold text-slate-400">{t.signing.keyPass}</label>
-                          <input
-                            type="password"
-                            dir="ltr"
-                            value={keyPassword}
-                            onChange={(e) => setKeyPassword(e.target.value)}
-                            className="w-full rounded-xl border border-obsidian-700 bg-obsidian-900 px-3 py-2 font-mono text-xs text-white"
-                          />
-                        </div>
-                      </div>
-
-                      {signingMode === 'generate' && (
-                        <div className="flex items-center gap-2 text-xs text-slate-400">
-                          <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                          <span>{t.signing.autoSignNote}</span>
-                        </div>
-                      )}
-                    </div>
+                  {tabIndex < TABS.length - 1 ? (
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.97 }}
+                      onClick={() => setTab(TABS[tabIndex + 1].id)}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-white px-5 py-2 text-xs font-bold text-zinc-950 transition hover:bg-zinc-200"
+                    >
+                      {t.nav.next} <NextIcon className="h-3.5 w-3.5" />
+                    </motion.button>
+                  ) : (
+                    <motion.button
+                      type="submit"
+                      whileTap={{ scale: 0.97 }}
+                      disabled={submitting}
+                      className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-5 py-2 text-xs font-bold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
+                    >
+                      <Hammer className="h-3.5 w-3.5" />
+                      {submitting ? t.nav.startingBuild : t.nav.startBuild}
+                    </motion.button>
                   )}
                 </div>
-              )}
-
-              <div className="mt-8 flex items-center justify-between border-t border-obsidian-800 pt-5">
-                <button
-                  type="button"
-                  disabled={tabIndex === 0}
-                  onClick={() => setTab(TABS[tabIndex - 1].id)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-obsidian-700 bg-obsidian-950 px-4 py-2.5 text-xs font-bold text-slate-300 transition hover:border-sky-500 disabled:opacity-40"
-                >
-                  <PrevIcon className="h-4 w-4" /> {t.nav.prev}
-                </button>
-
-                {tabIndex < TABS.length - 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => setTab(TABS[tabIndex + 1].id)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-5 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-sky-400"
-                  >
-                    {t.nav.next} <NextIcon className="h-4 w-4" />
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-sky-400 to-blue-600 px-6 py-2.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:brightness-110 disabled:opacity-50"
-                  >
-                    <Hammer className="h-4 w-4" />
-                    {submitting ? t.nav.startingBuild : t.nav.startBuild}
-                  </button>
-                )}
-              </div>
-            </form>
-
-            <aside className="sticky top-6 hidden lg:block">
-              <PhonePreview
-                appName={appName}
-                packageName={packageName}
-                sourceMode={sourceMode}
-                url={url}
-                sourceFileName={zipFile?.name}
-                iconPreviewUrl={iconPreview}
-                webView={webView}
-                t={t}
-                isRtl={isRtl}
-              />
-            </aside>
+              </form>
+            )}
           </div>
-        )}
+
+          {/* مسرح معاينة الهاتف التفاعلي */}
+          <aside className="studio-grid-bg flex items-center justify-center bg-[#0B0B0E] p-6">
+            <PhonePreview
+              appName={appName}
+              packageName={packageName}
+              versionName={versionName}
+              buildTarget={buildTarget}
+              signingMode={signingMode}
+              sourceMode={sourceMode}
+              url={url}
+              sourceFileName={zipFile?.name}
+              iconPreviewUrl={iconPreview}
+              webView={webView}
+              t={t}
+              isRtl={isRtl}
+            />
+          </aside>
+        </div>
       </main>
     </div>
   );
